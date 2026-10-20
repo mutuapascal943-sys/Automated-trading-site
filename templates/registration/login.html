@@ -1,6 +1,19 @@
 {% extends 'base.html' %}
 {% block content %}
 <div id="page-login" class="page active login-view-container">
+  <div class="hanging-lamp-container" id="lampAssembly" title="Click cord to toggle light">
+    <div class="lamp-cord" id="lampCord"></div>
+    <div class="lamp-shade"></div>
+    <div class="lamp-bulb-socket"></div>
+    <div class="lamp-bulb" id="lampBulb"></div>
+    <div class="light-beam" id="lightBeam">
+      <div class="dust-particle p1"></div>
+      <div class="dust-particle p2"></div>
+      <div class="dust-particle p3"></div>
+      <div class="dust-particle p4"></div>
+    </div>
+  </div>
+
   <div class="login-bg-texture"></div>
   <div class="login-vignette"></div>
 
@@ -9,22 +22,6 @@
     <!-- LEFT PANEL: Lamp + Robot Scene -->
     <div class="login-left-panel">
       <div class="hex-grid-overlay"></div>
-
-      <!-- Hanging Lamp -->
-      <div class="hanging-lamp-assembly" id="lampAssembly" title="Click cord to toggle light">
-        <div class="lamp-cord" id="lampCord"></div>
-        <div class="lamp-shade"></div>
-        <div class="lamp-bulb-socket"></div>
-        <div class="lamp-bulb" id="lampBulb"></div>
-        <div class="light-beam" id="lightBeam">
-          <div class="dust-particle p1"></div>
-          <div class="dust-particle p2"></div>
-          <div class="dust-particle p3"></div>
-          <div class="dust-particle p4"></div>
-        </div>
-      </div>
-
-      <!-- Robot Mascot -->
       <div class="robot-mascot-wrapper" id="robotMascot">
         <div class="robot-head">
           <div class="robot-ear left"></div>
@@ -61,7 +58,7 @@
           {% if request.GET.next|default:''|slice:":7" == "/admin/" %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
 
           <div class="custom-field-wrap">
-            <label class="custom-label" for="id_username">EMAIL</label>
+            <label class="custom-label" for="{{ form.username.id_for_label }}">Email Address</label>
             <div class="custom-input-box">
               <span class="material-symbols-outlined input-field-icon">mail</span>
               {{ form.username }}
@@ -70,10 +67,7 @@
           </div>
 
           <div class="custom-field-wrap">
-            <div class="label-row">
-              <label class="custom-label" for="id_password">PASSWORD</label>
-              <a href="{% url 'password_reset_request' %}" class="forgot-link">Forgot password?</a>
-            </div>
+            <label class="custom-label" for="{{ form.password.id_for_label }}">Password</label>
             <div class="custom-input-box">
               <span class="material-symbols-outlined input-field-icon">lock</span>
               {{ form.password }}
@@ -84,8 +78,15 @@
             {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
           </div>
 
-          <button type="submit" class="primary-signin-btn" id="signInBtn">
-            <span class="btn-text">SIGN IN</span>
+          <div class="login-row-flex" style="display:flex;justify-content:space-between;align-items:center;margin:16px 0;font-size:13px">
+            <label class="form-check" style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text2)">
+              <input type="checkbox" name="remember_me" checked> Remember me
+            </label>
+            <a href="{% url 'password_reset_request' %}" class="form-link forgot-link">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn-gold primary-signin-btn" id="signInBtn">
+            <span class="btn-text">Login to Dashboard</span>
             <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
             <span class="btn-spinner" id="btnSpinner" style="display:none"></span>
           </button>
@@ -106,9 +107,12 @@
             <span>Continue with Google</span>
           </button>
 
-          <div class="login-footer-register">
+          <div class="login-footer-register" style="text-align:center;margin-top:18px;font-size:13px">
             Don't have an account? <a href="{% url 'register' %}" class="signup-teal-link">Sign up</a>
-            <div class="trial-note">New accounts get a 24-hour free trial.</div>
+            <div style="margin-top:10px">
+              <a href="{% url 'owner_admin:login' %}" class="form-link" style="color:#2de2b4;text-decoration:none">Administrator sign in</a>
+            </div>
+            <div class="trial-note" style="font-size:11px;color:#64748b;margin-top:4px">New accounts get a 24-hour free trial.</div>
           </div>
         </form>
       </div>
@@ -139,14 +143,6 @@
     radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9) 0%, #07090e 100%);
   z-index: 1;
 }
-.login-bg-texture::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-  background-size: 24px 24px;
-  opacity: 0.5;
-}
 .login-vignette {
   position: absolute;
   inset: 0;
@@ -154,13 +150,12 @@
   z-index: 2;
   pointer-events: none;
 }
-
 .login-card-shell {
   position: relative;
   z-index: 10;
   width: 100%;
   max-width: 900px;
-  height: 520px;
+  height: 560px;
   background: rgba(15, 20, 25, 0.7);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -172,11 +167,9 @@
   transform: translateY(20px);
   animation: cardEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
 @keyframes cardEntrance {
   to { opacity: 1; transform: translateY(0); }
 }
-
 @media(max-width: 768px) {
   .login-card-shell {
     grid-template-columns: 1fr;
@@ -184,7 +177,6 @@
     max-width: 440px;
   }
 }
-
 .login-left-panel {
   position: relative;
   background: linear-gradient(180deg, #0b1f1d 0%, #0f3a33 100%);
@@ -202,28 +194,28 @@
   opacity: 0.6;
   pointer-events: none;
 }
-
-.hanging-lamp-assembly {
+.hanging-lamp-container {
   position: absolute;
   top: 0;
   left: 50%;
   transform-origin: top center;
   cursor: pointer;
-  z-index: 15;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.hanging-lamp-assembly:hover {
-  transform: rotate(3deg);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  animation: lampSwing 4s ease-in-out infinite alternate;
 }
 .lamp-cord {
   width: 2px;
-  height: 110px;
+  height: 90px;
   background: linear-gradient(to bottom, #1a2e2b, #2de2b4);
   margin: 0 auto;
 }
 .lamp-shade {
-  width: 56px;
-  height: 26px;
+  width: 48px;
+  height: 22px;
   background: linear-gradient(135deg, #162a27, #0b1f1d);
   border-bottom: 2px solid #2de2b4;
   clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%);
@@ -231,15 +223,15 @@
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 .lamp-bulb-socket {
-  width: 10px;
-  height: 6px;
+  width: 8px;
+  height: 4px;
   background: #0b1f1d;
   margin: 0 auto;
   border-radius: 2px;
 }
 .lamp-bulb {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   background: #e8fff8;
   border-radius: 50%;
   margin: 0 auto;
@@ -248,18 +240,20 @@
 }
 .light-beam {
   position: absolute;
-  top: 156px;
+  top: 130px;
   left: 50%;
   transform: translateX(-50%);
-  width: 220px;
-  height: 280px;
+  width: 180px;
+  height: 240px;
   background: linear-gradient(180deg, rgba(45, 226, 180, 0.35) 0%, rgba(45, 226, 180, 0.0) 100%);
   clip-path: polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%);
   pointer-events: none;
   z-index: 12;
-  transition: opacity 0.4s ease;
 }
-
+@keyframes lampSwing {
+  0% { transform: translateX(-50%) rotate(-4deg); }
+  100% { transform: translateX(-50%) rotate(4deg); }
+}
 .dust-particle {
   position: absolute;
   width: 3px;
@@ -269,16 +263,13 @@
   opacity: 0.7;
   animation: floatDust 4s ease-in-out infinite;
 }
-.dust-particle.p1 { top: 40px; left: 90px; animation-delay: 0s; }
-.dust-particle.p2 { top: 90px; left: 120px; animation-delay: 1.2s; }
-.dust-particle.p3 { top: 140px; left: 80px; animation-delay: 2.4s; }
-.dust-particle.p4 { top: 200px; left: 130px; animation-delay: 0.8s; }
-
+.dust-particle.p1 { top: 30px; left: 70px; animation-delay: 0s; }
+.dust-particle.p2 { top: 70px; left: 100px; animation-delay: 1.2s; }
+.dust-particle.p3 { top: 120px; left: 60px; animation-delay: 2.4s; }
 @keyframes floatDust {
   0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
-  50% { transform: translateY(-15px) translateX(5px); opacity: 0.9; }
+  50% { transform: translateY(-12px) translateX(4px); opacity: 0.9; }
 }
-
 .robot-mascot-wrapper {
   position: relative;
   z-index: 14;
@@ -289,7 +280,6 @@
   0% { transform: translateY(0); }
   100% { transform: translateY(-8px); }
 }
-
 .robot-head {
   position: relative;
   width: 90px;
@@ -311,7 +301,6 @@
 }
 .robot-ear.left { left: -6px; }
 .robot-ear.right { right: -6px; }
-
 .robot-screen {
   width: 72px;
   height: 44px;
@@ -387,7 +376,6 @@
   border-radius: 50%;
   filter: blur(4px);
 }
-
 .lamp-off .lamp-bulb {
   background: #162a27;
   box-shadow: none;
@@ -398,7 +386,6 @@
 .lamp-off .robot-head {
   filter: brightness(0.5);
 }
-
 .login-right-panel {
   position: relative;
   background: rgba(20, 24, 28, 0.55);
@@ -410,23 +397,6 @@
   justify-content: center;
   overflow-y: auto;
 }
-.login-right-panel::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-}
-.login-right-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%),
-    linear-gradient(225deg, rgba(45, 226, 180, 0.03) 0%, transparent 50%);
-  pointer-events: none;
-}
-
 .form-content-inner {
   position: relative;
   z-index: 5;
@@ -434,7 +404,6 @@
   width: 100%;
   margin: 0 auto;
 }
-
 .login-heading-group {
   margin-bottom: 24px;
 }
@@ -453,15 +422,8 @@
   font-size: 14px;
   color: #b8c2c0;
 }
-
 .custom-field-wrap {
   margin-bottom: 16px;
-}
-.label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
 }
 .custom-label {
   display: block;
@@ -469,17 +431,8 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #2de2b4;
+  margin-bottom: 6px;
 }
-.forgot-link {
-  font-size: 12px;
-  color: #94a3b8;
-  text-decoration: none;
-  transition: color 0.15s;
-}
-.forgot-link:hover {
-  color: #2de2b4;
-}
-
 .custom-input-box {
   position: relative;
   display: flex;
@@ -492,7 +445,6 @@
   font-size: 20px;
   pointer-events: none;
 }
-
 .login-right-panel input[type="email"],
 .login-right-panel input[type="text"],
 .login-right-panel input[type="password"] {
@@ -514,7 +466,6 @@
 .login-right-panel input::placeholder {
   color: #64748b !important;
 }
-
 .password-toggle-btn {
   position: absolute;
   right: 12px;
@@ -531,8 +482,7 @@
 .password-toggle-btn:hover {
   color: #2de2b4;
 }
-
-.primary-signin-btn {
+.btn-gold {
   width: 100%;
   height: 48px;
   background: linear-gradient(90deg, #2de2b4, #3df0c4);
@@ -551,21 +501,10 @@
   transition: all 0.2s ease;
   margin-top: 20px;
 }
-.primary-signin-btn:hover {
+.btn-gold:hover {
   transform: translateY(-1px);
   box-shadow: 0 0 30px rgba(45, 226, 180, 0.5);
 }
-.primary-signin-btn:active {
-  transform: scale(0.98);
-}
-.btn-arrow {
-  font-size: 18px;
-  transition: transform 0.2s;
-}
-.primary-signin-btn:hover .btn-arrow {
-  transform: translateX(4px);
-}
-
 .auth-or-divider {
   display: flex;
   align-items: center;
@@ -583,7 +522,6 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-
 .google-oauth-btn {
   width: 100%;
   height: 46px;
@@ -608,39 +546,11 @@
   width: 18px;
   height: 18px;
 }
-
-.login-footer-register {
-  text-align: center;
-  margin-top: 20px;
-  font-size: 13px;
-  color: #94a3b8;
-}
-.signup-teal-link {
-  color: #2de2b4;
-  text-decoration: none;
-  font-weight: 600;
-  transition: text-decoration 0.15s;
-}
-.signup-teal-link:hover {
-  text-decoration: underline;
-}
-.trial-note {
-  font-size: 11px;
-  color: #64748b;
-  margin-top: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-card-shell, .hanging-lamp-assembly, .robot-mascot-wrapper {
-    animation: none !important;
-    transform: none !important;
-  }
-}
 </style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  var passInput = document.getElementById('id_password');
+  var passInput = document.querySelector('input[name="password"]');
   var passToggleBtn = document.getElementById('passToggleBtn');
   var passToggleIcon = document.getElementById('passToggleIcon');
   if (passInput && passToggleBtn && passToggleIcon) {
@@ -672,50 +582,6 @@ document.addEventListener('DOMContentLoaded', function() {
     leftPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
     rightPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
   });
-
-  if (passInput) {
-    var robotHead = document.querySelector('.robot-head');
-    passInput.addEventListener('focus', function() {
-      if (robotHead) robotHead.style.transform = 'scale(0.96) translateY(3px)';
-    });
-    passInput.addEventListener('blur', function() {
-      if (robotHead) robotHead.style.transform = 'none';
-    });
-  }
-
-  var loginForm = document.getElementById('loginForm');
-  var signInBtn = document.getElementById('signInBtn');
-  var btnSpinner = document.getElementById('btnSpinner');
-  var btnText = signInBtn ? signInBtn.querySelector('.btn-text') : null;
-  var btnArrow = signInBtn ? signInBtn.querySelector('.btn-arrow') : null;
-  if (loginForm && signInBtn) {
-    loginForm.addEventListener('submit', function() {
-      signInBtn.disabled = true;
-      if (btnText) btnText.textContent = 'SIGNING IN...';
-      if (btnArrow) btnArrow.style.display = 'none';
-      if (btnSpinner) {
-        btnSpinner.style.display = 'inline-block';
-        btnSpinner.style.width = '18px';
-        btnSpinner.style.height = '18px';
-        btnSpinner.style.border = '2px solid #0b1f1d';
-        btnSpinner.style.borderTopColor = 'transparent';
-        btnSpinner.style.borderRadius = '50%';
-        btnSpinner.style.animation = 'spin 0.8s linear infinite';
-      }
-    });
-  }
-
-  var googleBtn = document.getElementById('googleLoginBtn');
-  if (googleBtn) {
-    googleBtn.addEventListener('click', function() {
-      alert('Google OAuth flow is configured via environment variables. Redirecting to auth provider...');
-    });
-  }
 });
 </script>
-<style>
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-</style>
 {% endblock %}

@@ -23,7 +23,6 @@
     <!-- LEFT PANEL: Robot Scene -->
     <div class="login-left-panel">
       <div class="hex-grid-overlay"></div>
-
       <div class="robot-mascot-wrapper">
         <div class="robot-head">
           <div class="robot-ear left"></div>
@@ -48,7 +47,7 @@
       <div class="form-content-inner">
         <div class="login-heading-group">
           <h1>Create <span class="accent-period">Account.</span></h1>
-          <p class="login-subtitle">Join the AI trading platform</p>
+          <p class="login-subtitle">Join thousands of AI-powered traders.</p>
         </div>
 
         {% if form.non_field_errors %}
@@ -59,7 +58,7 @@
           {% csrf_token %}
 
           <div class="custom-field-wrap">
-            <label class="custom-label" for="reg-email">EMAIL ADDRESS</label>
+            <label class="custom-label" for="{{ form.email.id_for_label }}">Email Address</label>
             <div class="custom-input-box">
               <span class="material-symbols-outlined input-field-icon">mail</span>
               {{ form.email }}
@@ -67,29 +66,26 @@
             {% if form.email.errors %}<div class="form-error">{{ form.email.errors.0 }}</div>{% endif %}
           </div>
 
-          <div class="custom-field-wrap">
-            <label class="custom-label" for="reg-pass1">PASSWORD</label>
-            <div class="custom-input-box">
-              <span class="material-symbols-outlined input-field-icon">lock</span>
+          <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <label class="custom-label" for="{{ form.password1.id_for_label }}">Password</label>
               {{ form.password1 }}
+              {% if form.password1.errors %}<div class="form-error">{{ form.password1.errors.0 }}</div>{% endif %}
             </div>
-            {% if form.password1.errors %}<div class="form-error">{{ form.password1.errors.0 }}</div>{% endif %}
-          </div>
-
-          <div class="custom-field-wrap">
-            <label class="custom-label" for="reg-pass2">CONFIRM PASSWORD</label>
-            <div class="custom-input-box">
-              <span class="material-symbols-outlined input-field-icon">lock</span>
+            <div>
+              <label class="custom-label" for="{{ form.password2.id_for_label }}">Confirm Password</label>
               {{ form.password2 }}
+              {% if form.password2.errors %}<div class="form-error">{{ form.password2.errors.0 }}</div>{% endif %}
             </div>
-            {% if form.password2.errors %}<div class="form-error">{{ form.password2.errors.0 }}</div>{% endif %}
           </div>
 
-          <button type="submit" class="primary-signin-btn" id="regSubmitBtn">
-            <span class="btn-text">CREATE ACCOUNT</span>
-            <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
-            <span class="btn-spinner" id="regSpinner" style="display:none"></span>
-          </button>
+          <div class="custom-field-wrap" style="margin-top:16px">
+            <label class="custom-label" for="reg-broker">Select Broker</label>
+            {{ form.broker }}
+            {% if form.broker.errors %}<div class="form-error">{{ form.broker.errors.0 }}</div>{% endif %}
+          </div>
+
+          <button type="submit" class="btn-gold primary-signin-btn" style="margin-top:16px">Create Account →</button>
 
           <div class="auth-or-divider">
             <span class="divider-line"></span>
@@ -102,6 +98,15 @@
       </div>
     </div>
 
+  </div>
+</div>
+
+<div class="congrats-overlay" id="congratsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;align-items:center;justify-content:center">
+  <div class="congrats-modal" style="background:#161c24;padding:32px;border-radius:16px;border:1px solid rgba(45,226,180,0.3);text-align:center;max-width:400px">
+    <div class="congrats-icon" style="font-size:36px;margin-bottom:12px">🎉</div>
+    <h2 style="color:#fff;font-size:20px;margin-bottom:8px">Congratulations!</h2>
+    <p style="color:#94a3b8;font-size:13px;margin-bottom:20px">Your account has been created successfully.<br>You're now part of the Forex AI Pro community.</p>
+    <button class="btn-gold" onclick="closeCongrats()">Continue to Setup →</button>
   </div>
 </div>
 
@@ -127,14 +132,6 @@
     radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9) 0%, #07090e 100%);
   z-index: 1;
 }
-.login-bg-texture::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-  background-size: 24px 24px;
-  opacity: 0.5;
-}
 .login-vignette {
   position: absolute;
   inset: 0;
@@ -142,13 +139,12 @@
   z-index: 2;
   pointer-events: none;
 }
-
 .login-card-shell {
   position: relative;
   z-index: 10;
   width: 100%;
   max-width: 900px;
-  height: 520px;
+  height: 560px;
   background: rgba(15, 20, 25, 0.7);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -160,11 +156,9 @@
   transform: translateY(20px);
   animation: cardEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
 @keyframes cardEntrance {
   to { opacity: 1; transform: translateY(0); }
 }
-
 @media(max-width: 768px) {
   .login-card-shell {
     grid-template-columns: 1fr;
@@ -172,7 +166,6 @@
     max-width: 440px;
   }
 }
-
 .login-left-panel {
   position: relative;
   background: linear-gradient(180deg, #0b1f1d 0%, #0f3a33 100%);
@@ -190,7 +183,6 @@
   opacity: 0.6;
   pointer-events: none;
 }
-
 .hanging-lamp-container {
   position: absolute;
   top: 0;
@@ -208,6 +200,7 @@
   width: 2px;
   height: 90px;
   background: linear-gradient(to bottom, #1a2e2b, #2de2b4);
+  margin: 0 auto;
 }
 .lamp-shade {
   width: 48px;
@@ -215,17 +208,22 @@
   background: linear-gradient(135deg, #162a27, #0b1f1d);
   border-bottom: 2px solid #2de2b4;
   clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%);
+  margin: -1px auto 0 auto;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 .lamp-bulb-socket {
   width: 8px;
   height: 4px;
   background: #0b1f1d;
+  margin: 0 auto;
+  border-radius: 2px;
 }
 .lamp-bulb {
   width: 14px;
   height: 14px;
   background: #e8fff8;
   border-radius: 50%;
+  margin: 0 auto;
   box-shadow: 0 0 25px 8px #2de2b4, 0 0 50px 20px rgba(45, 226, 180, 0.4);
   transition: all 0.3s ease;
 }
@@ -241,12 +239,10 @@
   pointer-events: none;
   z-index: 12;
 }
-
 @keyframes lampSwing {
   0% { transform: translateX(-50%) rotate(-4deg); }
   100% { transform: translateX(-50%) rotate(4deg); }
 }
-
 .dust-particle {
   position: absolute;
   width: 3px;
@@ -259,12 +255,10 @@
 .dust-particle.p1 { top: 30px; left: 70px; animation-delay: 0s; }
 .dust-particle.p2 { top: 70px; left: 100px; animation-delay: 1.2s; }
 .dust-particle.p3 { top: 120px; left: 60px; animation-delay: 2.4s; }
-
 @keyframes floatDust {
   0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
   50% { transform: translateY(-12px) translateX(4px); opacity: 0.9; }
 }
-
 .robot-mascot-wrapper {
   position: relative;
   z-index: 14;
@@ -275,7 +269,6 @@
   0% { transform: translateY(0); }
   100% { transform: translateY(-8px); }
 }
-
 .robot-head {
   position: relative;
   width: 90px;
@@ -297,7 +290,6 @@
 }
 .robot-ear.left { left: -6px; }
 .robot-ear.right { right: -6px; }
-
 .robot-screen {
   width: 72px;
   height: 44px;
@@ -372,7 +364,6 @@
   border-radius: 50%;
   filter: blur(4px);
 }
-
 .lamp-off .lamp-bulb {
   background: #162a27;
   box-shadow: none;
@@ -383,7 +374,6 @@
 .lamp-off .robot-head {
   filter: brightness(0.5);
 }
-
 .login-right-panel {
   position: relative;
   background: rgba(20, 24, 28, 0.55);
@@ -395,23 +385,6 @@
   justify-content: center;
   overflow-y: auto;
 }
-.login-right-panel::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-}
-.login-right-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%),
-    linear-gradient(225deg, rgba(45, 226, 180, 0.03) 0%, transparent 50%);
-  pointer-events: none;
-}
-
 .form-content-inner {
   position: relative;
   z-index: 5;
@@ -419,7 +392,6 @@
   width: 100%;
   margin: 0 auto;
 }
-
 .login-heading-group {
   margin-bottom: 24px;
 }
@@ -438,7 +410,6 @@
   font-size: 14px;
   color: #b8c2c0;
 }
-
 .custom-field-wrap {
   margin-bottom: 16px;
 }
@@ -462,13 +433,13 @@
   font-size: 20px;
   pointer-events: none;
 }
-
 .login-right-panel input[type="email"],
 .login-right-panel input[type="text"],
-.login-right-panel input[type="password"] {
+.login-right-panel input[type="password"],
+.login-right-panel select {
   width: 100% !important;
   height: 48px !important;
-  padding: 12px 14px 12px 46px !important;
+  padding: 12px 14px 12px 14px !important;
   background: rgba(8, 12, 14, 0.6) !important;
   border: 1px solid rgba(45, 226, 180, 0.3) !important;
   border-radius: 12px !important;
@@ -477,15 +448,15 @@
   outline: none !important;
   transition: all 0.2s ease !important;
 }
-.login-right-panel input:focus {
+.login-right-panel input:focus,
+.login-right-panel select:focus {
   border-color: #2de2b4 !important;
   box-shadow: 0 0 0 3px rgba(45, 226, 180, 0.2) !important;
 }
 .login-right-panel input::placeholder {
   color: #64748b !important;
 }
-
-.primary-signin-btn {
+.btn-gold {
   width: 100%;
   height: 48px;
   background: linear-gradient(90deg, #2de2b4, #3df0c4);
@@ -504,21 +475,10 @@
   transition: all 0.2s ease;
   margin-top: 20px;
 }
-.primary-signin-btn:hover {
+.btn-gold:hover {
   transform: translateY(-1px);
   box-shadow: 0 0 30px rgba(45, 226, 180, 0.5);
 }
-.primary-signin-btn:active {
-  transform: scale(0.98);
-}
-.btn-arrow {
-  font-size: 18px;
-  transition: transform 0.2s;
-}
-.primary-signin-btn:hover .btn-arrow {
-  transform: translateX(4px);
-}
-
 .auth-or-divider {
   display: flex;
   align-items: center;
@@ -535,13 +495,6 @@
   color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-card-shell, .hanging-lamp-container, .robot-mascot-wrapper {
-    animation: none !important;
-    transform: none !important;
-  }
 }
 </style>
 
@@ -565,5 +518,17 @@ document.addEventListener('DOMContentLoaded', function() {
     rightPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
   });
 });
+
+function closeCongrats(){
+  document.getElementById('congratsModal').style.display = 'none';
+  window.location.href = "{% url 'setup_2fa' %}";
+}
+
+{% if form.is_valid %}
+document.addEventListener('DOMContentLoaded', function() {
+  var modal = document.getElementById('congratsModal');
+  if (modal) modal.style.display = 'flex';
+});
+{% endif %}
 </script>
 {% endblock %}
