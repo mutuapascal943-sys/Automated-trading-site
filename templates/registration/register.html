@@ -50,6 +50,17 @@
           <p class="login-subtitle">Join thousands of AI-powered traders.</p>
         </div>
 
+        {% if request.GET.error %}
+          <div class="form-nonfield-errors" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:#ef4444;padding:12px;border-radius:8px;margin-bottom:16px;font-size:13px">
+            {% if request.GET.error == 'google_not_configured' %}Google sign-in is not configured.{% endif %}
+            {% if request.GET.error == 'google_cancelled' %}Google sign-in was cancelled or failed.{% endif %}
+            {% if request.GET.error == 'state_mismatch' %}Security state mismatch. Please try again.{% endif %}
+            {% if request.GET.error == 'email_unverified' %}Google account email is unverified.{% endif %}
+            {% if request.GET.error == 'admin_account_google' %}Staff/superuser accounts must use administrator login.{% endif %}
+            {% if request.GET.error == 'google_error' %}An error occurred during Google sign-in.{% endif %}
+          </div>
+        {% endif %}
+
         {% if form.non_field_errors %}
           <div class="form-nonfield-errors">{{ form.non_field_errors }}</div>
         {% endif %}
@@ -93,7 +104,17 @@
             <span class="divider-line"></span>
           </div>
 
-          <a href="{% url 'login' %}" class="btn-outline" style="text-decoration:none;display:block;text-align:center;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:500;transition:all 0.2s">Already have an account? Sign In</a>
+          <button type="button" class="google-oauth-btn" id="googleLoginBtn">
+            <svg class="google-g-logo" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.15v3.14C3.19 21.32 7.23 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.62H1.15C.42 8.1 0 9.77 0 12s.42 3.9 1.15 5.38l4.12-3.14z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.19 2.68 1.15 6.62l4.12 3.14c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <a href="{% url 'login' %}" class="btn-outline" style="text-decoration:none;display:block;text-align:center;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:500;transition:all 0.2s;margin-top:12px">Already have an account? Sign In</a>
         </form>
       </div>
     </div>
@@ -144,7 +165,7 @@
   z-index: 10;
   width: 100%;
   max-width: 900px;
-  height: 560px;
+  height: 600px;
   background: rgba(15, 20, 25, 0.7);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -496,6 +517,30 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+.google-oauth-btn {
+  width: 100%;
+  height: 46px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+.google-oauth-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #2de2b4;
+}
+.google-g-logo {
+  width: 18px;
+  height: 18px;
+}
 </style>
 
 <script>
@@ -517,6 +562,13 @@ document.addEventListener('DOMContentLoaded', function() {
     leftPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
     rightPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
   });
+
+  var googleBtn = document.getElementById('googleLoginBtn');
+  if (googleBtn) {
+    googleBtn.addEventListener('click', function() {
+      window.location.href = "{% url 'google_auth_start' %}";
+    });
+  }
 });
 
 function closeCongrats(){

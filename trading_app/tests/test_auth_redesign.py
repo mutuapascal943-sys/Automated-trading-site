@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from trading_app.models import User
 
@@ -47,3 +47,19 @@ class AuthRedesignTests(TestCase):
         html = response.content.decode('utf-8')
         self.assertIn('for="login-email"', html)
         self.assertIn('for="login-pass"', html)
+
+    @override_settings(DEBUG=True)
+    def test_auto_login_returns_404_debug_true(self):
+        response = self.client.get(reverse('auto_login'))
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(DEBUG=False)
+    def test_auto_login_returns_404_debug_false(self):
+        response = self.client.get(reverse('auto_login'))
+        self.assertEqual(response.status_code, 404)
+
+    def test_no_page_contains_auto_login_string(self):
+        response = self.client.get(reverse('login'))
+        self.assertNotIn('auto-login', response.content.decode('utf-8').lower())
+        response_reg = self.client.get(reverse('register'))
+        self.assertNotIn('auto-login', response_reg.content.decode('utf-8').lower())

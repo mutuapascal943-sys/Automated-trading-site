@@ -41,3 +41,7 @@ logs/
 app.log
 error.log
 trade.log
+
+# Test runs & artifacts
+test_run.txt
+.artifacts/

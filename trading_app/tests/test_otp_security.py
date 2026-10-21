@@ -71,9 +71,7 @@ class OTPEmailSecurityTests(TestCase):
         replay = client.post(reverse('verify_2fa'), {'otp_code': sent_code})
         self.assertEqual(replay.status_code, 200)
 
-    def test_remember_me_login_still_requires_email_2fa(self):
-        self.user.two_factor_enabled = True
-        self.user.save(update_fields=['two_factor_enabled'])
+    def test_remember_me_endpoint_returns_404_per_f1(self):
         token = 'remember-me-test-token'
         RememberMeToken.objects.create(
             user=self.user, token=token, expires_at=timezone.now() + timedelta(days=1),
@@ -81,9 +79,7 @@ class OTPEmailSecurityTests(TestCase):
         client = self.client
         client.cookies['remember_me'] = signing.get_cookie_signer(salt='remember_me').sign(token)
         response = client.get(reverse('auto_login'))
-        self.assertRedirects(response, reverse('verify_2fa'))
-        self.assertNotIn('_auth_user_id', client.session)
-        self.assertEqual(client.session.get('pending_2fa_user_id'), self.user.pk)
+        self.assertEqual(response.status_code, 404)
 
     @patch('trading_app.views.send_otp_email', return_value=False)
     def test_email_delivery_failure_does_not_authenticate_or_leave_valid_code(self, _send):

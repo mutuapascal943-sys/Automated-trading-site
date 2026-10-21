@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, Http404
 from .forms import (
     RegisterForm, LoginForm, OTPForm,
     PasswordResetRequestForm, PasswordResetVerifyForm,
@@ -328,28 +328,7 @@ def create_notification(user, title, message='', notification_type='system'):
 
 
 def auto_login_view(request):
-    if request.user.is_authenticated:
-        return redirect('dashboard')
-    token = request.get_signed_cookie('remember_me', default=None)
-    if token:
-        try:
-            rm_token = RememberMeToken.objects.get(token=token, expires_at__gt=timezone.now())
-            user = rm_token.user
-            if user.two_factor_enabled or is_authorized_admin(user):
-                request.session['pending_2fa_user_id'] = user.id
-                request.session['pending_2fa_remember_me'] = True
-                if not EmailOTP.objects.filter(user=user, purpose='2fa', is_used=False, expires_at__gt=timezone.now()).exists():
-                    _issue_email_otp(request, user, '2fa', scope='resend')
-                messages.info(request, 'Please verify your identity with 2FA.')
-                return redirect('verify_2fa')
-            login(request, user)
-            messages.success(request, f'Welcome back, {user.email}!')
-            return redirect('dashboard')
-        except RememberMeToken.DoesNotExist:
-            response = redirect('login')
-            response.delete_cookie('remember_me')
-            return response
-    return redirect('login')
+    raise Http404("Auto-login is disabled.")
 
 
 @login_required
