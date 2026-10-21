@@ -49,6 +49,17 @@
           <p class="login-subtitle">Pull the cord to illuminate your path</p>
         </div>
 
+        {% if request.GET.error %}
+          <div class="form-nonfield-errors" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:#ef4444;padding:12px;border-radius:8px;margin-bottom:16px;font-size:13px">
+            {% if request.GET.error == 'google_not_configured' %}Google sign-in is not configured.{% endif %}
+            {% if request.GET.error == 'google_cancelled' %}Google sign-in was cancelled or failed.{% endif %}
+            {% if request.GET.error == 'state_mismatch' %}Security state mismatch. Please try again.{% endif %}
+            {% if request.GET.error == 'email_unverified' %}Google account email is unverified.{% endif %}
+            {% if request.GET.error == 'admin_account_google' %}Staff/superuser accounts must use administrator login.{% endif %}
+            {% if request.GET.error == 'google_error' %}An error occurred during Google sign-in.{% endif %}
+          </div>
+        {% endif %}
+
         {% if form.non_field_errors %}
           <div class="form-nonfield-errors">{{ form.non_field_errors }}</div>
         {% endif %}
@@ -582,6 +593,13 @@ document.addEventListener('DOMContentLoaded', function() {
     leftPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
     rightPupil.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
   });
+
+  var googleBtn = document.getElementById('googleLoginBtn');
+  if (googleBtn) {
+    googleBtn.addEventListener('click', function() {
+      window.location.href = "{% url 'google_auth_start' %}";
+    });
+  }
 });
 </script>
 {% endblock %}

@@ -1,7 +1,10 @@
+import base64
 import hashlib
 import json
 import logging
 import secrets
+import requests
+from urllib.parse import urlencode, urlparse
 from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, authenticate, update_session_auth_hash
@@ -632,3 +635,125 @@ def delete_security_question_view(request, question_key):
     SecurityQuestion.objects.filter(user=request.user, question_key=question_key).delete()
     messages.success(request, 'Security question removed.')
     return redirect('setup_security_questions')
+
+
+def google_auth_start_view(request):
+    client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '')
+    redirect_uri = getattr(settings, 'GOOGLE_OAUTH_REDIRECT_URI', '')
+    if not client_id or not redirect_uri:
+        return redirect(f"{reverse('login')}?error=google_not_configured")
+
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    code_verifier = secrets.token_urlsafe(32)
+
+    digest = hashlib.sha256(code_verifier.encode('ascii')).digest()
+    code_challenge = base64.urlsafe_b64encode(digest).rstrip(b'=').decode('ascii')
+
+    request.session['google_oauth_state'] = state
+    request.session['google_oauth_nonce'] = nonce
+    request.session['google_oauth_code_verifier'] = code_verifier
+
+    params = {
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'nonce': nonce,
+        'code_challenge': code_challenge,
+        'code_challenge_method': 'S256',
+    }
+    auth_url = f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
+    return redirect(auth_url)
+
+
+def google_auth_callback_view(request):
+    if request.GET.get('error') or not request.GET.get('code'):
+        return redirect(f"{reverse('login')}?error=google_cancelled")
+
+    session_state = request.session.pop('google_oauth_state', None)
+    get_state = request.GET.get('state')
+    if not session_state or not get_state or session_state != get_state:
+        return redirect(f"{reverse('login')}?error=state_mismatch")
+
+    code = request.GET.get('code')
+    code_verifier = request.session.pop('google_oauth_code_verifier', None)
+    client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '')
+    client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '')
+    redirect_uri = getattr(settings, 'GOOGLE_OAUTH_REDIRECT_URI', '')
+
+    if not client_id or not client_secret or not redirect_uri:
+        return redirect(f"{reverse('login')}?error=google_not_configured")
+
+    try:
+        token_resp = requests.post(
+            'https://oauth2.googleapis.com/token',
+            data={
+                'code': code,
+                'client_id': client_id,
+                'client_secret': client_secret,
+                'redirect_uri': redirect_uri,
+                'grant_type': 'authorization_code',
+                'code_verifier': code_verifier,
+            },
+            timeout=5,
+        )
+        if token_resp.status_code != 200:
+            return redirect(f"{reverse('login')}?error=token_exchange_failed")
+
+        token_data = token_resp.json()
+        access_token = token_data.get('access_token')
+        if not access_token:
+            return redirect(f"{reverse('login')}?error=token_exchange_failed")
+
+        userinfo_resp = requests.get(
+            'https://www.googleapis.com/oauth2/v3/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=5,
+        )
+        if userinfo_resp.status_code != 200:
+            return redirect(f"{reverse('login')}?error=userinfo_failed")
+
+        profile = userinfo_resp.json()
+        email = profile.get('email')
+        email_verified = profile.get('email_verified', False)
+
+        if not email or not email_verified:
+            return redirect(f"{reverse('login')}?error=email_unverified")
+
+        email = email.lower()
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user:
+            if user.is_staff or user.is_superuser or is_authorized_admin(user):
+                return redirect(f"{reverse('login')}?error=admin_account_google")
+        else:
+            base_username = email.split('@')[0]
+            username = base_username
+            counter = 1
+            while User.objects.filter(username=username).exists():
+                username = f'{base_username}{counter}'
+                counter += 1
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=None,
+            )
+            user.set_unusable_password()
+            user.email_verified = True
+            user.trial_started_at = None
+            user.save()
+
+        if user.two_factor_enabled or is_authorized_admin(user):
+            request.session['pending_2fa_user_id'] = user.id
+            request.session['pending_2fa_remember_me'] = False
+            if not _issue_email_otp(request, user, '2fa', scope='issue'):
+                return redirect(f"{reverse('login')}?error=otp_failed")
+            return redirect('verify_2fa')
+
+        return _complete_login(request, user, remember_me=False)
+
+    except Exception as e:
+        logger.error(f"Google OAuth callback error: {e}")
+        return redirect(f"{reverse('login')}?error=google_error")
