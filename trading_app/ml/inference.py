@@ -94,13 +94,22 @@ def load_latest_model(
     latest_model, metadata = matching_files[-1]
 
     try:
+        import hashlib
+        with open(latest_model, "rb") as f:
+            file_bytes = f.read()
+        file_hash = hashlib.sha256(file_bytes).hexdigest()
+        expected_hash = metadata.get("sha256")
+        if expected_hash and file_hash != expected_hash:
+            logger.error("Model integrity verification FAILED for %s (hash mismatch)", latest_model.name)
+            return None
+
         with open(latest_model, "rb") as f:
             model = pickle.load(f)
         feature_columns = metadata.get("feature_columns", [])
         logger.info("Loaded model %s with %d features", latest_model.name, len(feature_columns))
         return model, feature_columns, metadata
     except Exception as e:
-        logger.error("Failed to load model %s: %s", latest_model, e)
+        logger.error("Failed to load or verify model %s: %s", latest_model, e)
         return None
 
 
