@@ -721,7 +721,7 @@ def google_auth_callback_view(request):
             )
             user.set_unusable_password()
             user.email_verified = True
-            user.trial_started_at = None
+            user.trial_started_at = timezone.now()
             user.save()
 
         if user.two_factor_enabled or is_authorized_admin(user):
