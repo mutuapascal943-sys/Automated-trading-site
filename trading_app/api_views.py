@@ -992,7 +992,7 @@ def _wait_response(user, symbol, granularity, reason, *, analysis=None, verifica
     from django.db import IntegrityError, transaction
 
     now = timezone.now()
-    wait_duration = 180
+    wait_duration = 5 if ('unavailable' in reason.lower() or 'no current' in reason.lower() or 'no data' in reason.lower()) else 180
     if verification_mode:
         wait_started_at = now
         wait_expires_at = now + timedelta(seconds=wait_duration)
