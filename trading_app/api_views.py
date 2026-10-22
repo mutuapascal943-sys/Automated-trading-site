@@ -2365,10 +2365,13 @@ def _fetch_verification_candles(
         tick_rpc_timeout = max(0.05, deadline - time.perf_counter()) if deadline else 30.0
         adapter.subscribe_ticks(requested_deriv_symbol, accept_current_tick, timeout=tick_rpc_timeout)
         tick_subscription_started = True
-        tick_timeout = min(8.0, max(0.0, deadline - time.perf_counter())) if deadline else 8.0
+        tick_timeout = min(2.0, max(0.0, deadline - time.perf_counter())) if deadline else 2.0
         if tick_timeout <= 0 or not tick_received.wait(timeout=tick_timeout):
-            timing_values['tick_ms'] = round((time.perf_counter() - tick_started) * 1000, 3)
-            return [], {}, 'Live market data unavailable: no current Deriv tick received.'
+            if strict_verification:
+                timing_values['tick_ms'] = round((time.perf_counter() - tick_started) * 1000, 3)
+                return [], {}, 'Live market data unavailable: no current Deriv tick received.'
+            else:
+                logger.warning("Live tick wait bypassed for %s in non-strict mode; fetching candles directly.", requested_deriv_symbol)
         timing_values['tick_ms'] = round((time.perf_counter() - tick_started) * 1000, 3)
         try:
             adapter.unsubscribe_ticks(requested_deriv_symbol)

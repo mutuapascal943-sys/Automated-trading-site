@@ -154,7 +154,12 @@ function runSignalScan(){
       ss.textContent += '> Trial signals remaining: ' + data.trial.signals_remaining + '/10.\n';
     }
     if(ss && data.analysis){
-      var consensus = data.analysis.consensus || {};
+      var an = data.analysis;
+      ss.textContent += '> Status: ' + (an.status || 'UNKNOWN') + ' | Reason: ' + (an.reason || 'None') + '\n';
+      if(an.ml){
+        ss.textContent += '> ML Status: ' + an.ml.status + ' (' + (an.ml.reason || 'OK') + ') [' + an.ml.ms + 'ms]\n';
+      }
+      var consensus = an.consensus || {};
       ss.textContent += '> Unified Strategy Consensus: ' + (consensus.buy_votes || consensus.sell_votes ? 'VALID SIGNAL' : 'NEUTRAL') + ' (' +
         (consensus.buy_votes || 0) + ' BUY, ' + (consensus.sell_votes || 0) + ' SELL).\n';
     }

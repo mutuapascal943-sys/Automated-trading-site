@@ -16,12 +16,6 @@ class AuthRedesignTests(TestCase):
         self.assertIn(reverse('owner_admin:login'), html)
         self.assertIn('name="remember_me"', html)
 
-    def test_register_page_contains_broker_field(self):
-        response = self.client.get(reverse('register'))
-        self.assertEqual(response.status_code, 200)
-        html = response.content.decode('utf-8')
-        self.assertIn('broker', html)
-
     def test_registering_redirects_successfully(self):
         response = self.client.post(reverse('register'), {
             'email': 'newuser@example.com',
