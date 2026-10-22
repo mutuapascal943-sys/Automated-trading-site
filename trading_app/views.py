@@ -332,6 +332,7 @@ def auto_login_view(request):
 
 
 @login_required
+@two_factor_required
 def dashboard_view(request):
     user = request.user
     open_trades = Trade.objects.filter(user=user, status='OPEN').count()

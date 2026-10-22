@@ -1977,6 +1977,11 @@ def admin_overview_view(request):
     from trading_app.services.subscription_access import bot_access_status
     from trading_app.services.email_diagnostics import email_configuration_status
 
+    Notification.objects.filter(
+        notification_type='account',
+        created_at__lt=timezone.now() - timedelta(hours=24),
+    ).delete()
+
     users = User.objects.order_by('-date_joined')
     search = request.query_params.get('search', '').strip()
     if search:
@@ -1998,6 +2003,8 @@ def admin_overview_view(request):
         subscription = getattr(user, 'subscription', None)
         bot_status = CacheService.get(f'bot_status_{user.pk}', {'status': 'idle'})
         latest_signal = TradingSignal.objects.filter(user=user).order_by('-created_at').first()
+        recent_active = bool(user.last_login and (timezone.now() - user.last_login).total_seconds() < 172800)
+        account_status = 'Active' if (user.is_active and recent_active) else 'Inactive'
         user_rows.append({
             'id': user.pk,
             'full_name': user.get_full_name(),
@@ -2008,8 +2015,8 @@ def admin_overview_view(request):
             'created_at': user.date_joined.isoformat(),
             'registered_at': user.date_joined.isoformat(),
             'last_login': user.last_login.isoformat() if user.last_login else None,
-            'account_status': 'active' if user.is_active else 'inactive',
-            'is_active': user.is_active,
+            'account_status': account_status,
+            'is_active': user.is_active and recent_active,
             'trial_started_at': user.trial_started_at.isoformat() if user.trial_started_at else None,
             'trial_expires_at': (user.trial_started_at + timedelta(hours=24)).isoformat() if user.trial_started_at else None,
             'trial_status': access['status'] if access['status'] in ('trial', 'expired', 'trial_limit_reached') else 'not_in_trial',

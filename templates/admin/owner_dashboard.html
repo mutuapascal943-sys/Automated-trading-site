@@ -30,7 +30,6 @@
   <header class="topbar">
     <button class="hamburger" onclick="toggleSidebar()"><span class="material-symbols-outlined">menu</span></button>
     <div class="topbar-title">Owner Administration Dashboard</div>
-    <div class="topbar-pill" style="background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.2);color:var(--accent)"><div class="dot" style="background:var(--accent)"></div> Administrator Mode</div>
     <form method="post" action="{% url 'owner_admin:logout' %}" style="display:inline">
       {% csrf_token %}
       <button type="submit" class="btn-logout">Logout</button>
@@ -43,7 +42,7 @@
 
       <div class="hero-card" style="margin-bottom:24px">
         <div class="hero-title">System <span>Administration</span></div>
-        <div class="hero-sub">Monitor live platform telemetry, manage users, access overrides, and payment transaction audit history.</div>
+        <div class="hero-sub">Welcome Back Admin</div>
         <div id="admin-load-status" style="margin-top:12px;font-size:13px;color:var(--text2)">Loading current system data...</div>
       </div>
 
@@ -75,53 +74,12 @@
                 <th style="padding:10px">Phone</th>
                 <th style="padding:10px">Registered</th>
                 <th style="padding:10px">Status</th>
-                <th style="padding:10px">Tier</th>
-                <th style="padding:10px">Market</th>
-                <th style="padding:10px">Details</th>
                 <th style="padding:10px">Access Controls</th>
               </tr>
             </thead>
             <tbody id="admin-users"></tbody>
           </table>
         </div>
-      </div>
-
-      <div class="section-title">Recent <span>Analysis Signals</span></div>
-      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:28px;overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
-          <thead>
-            <tr style="border-bottom:1px solid var(--border);color:var(--text3);font-size:11px;text-transform:uppercase">
-              <th style="padding:10px">Time</th>
-              <th style="padding:10px">User</th>
-              <th style="padding:10px">Market</th>
-              <th style="padding:10px">Signal</th>
-              <th style="padding:10px">Confidence</th>
-              <th style="padding:10px">Entry</th>
-              <th style="padding:10px">SL</th>
-              <th style="padding:10px">TP</th>
-              <th style="padding:10px">Outcome</th>
-            </tr>
-          </thead>
-          <tbody id="admin-analysis"></tbody>
-        </table>
-      </div>
-
-      <div class="section-title">Payment <span>Records</span></div>
-      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:28px;overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
-          <thead>
-            <tr style="border-bottom:1px solid var(--border);color:var(--text3);font-size:11px;text-transform:uppercase">
-              <th style="padding:10px">ID</th>
-              <th style="padding:10px">User</th>
-              <th style="padding:10px">Tier</th>
-              <th style="padding:10px">Amount</th>
-              <th style="padding:10px">Status</th>
-              <th style="padding:10px">Receipt</th>
-              <th style="padding:10px">Date</th>
-            </tr>
-          </thead>
-          <tbody id="admin-payments"></tbody>
-        </table>
       </div>
 
       <div class="section-title">Authentication <span>Log</span></div>
@@ -167,23 +125,8 @@
     cell.style.padding = '10px';
     cell.style.whiteSpace = 'nowrap';
 
-    const active = document.createElement('input'); active.type = 'checkbox'; active.checked = user.is_active;
-    const bypass = document.createElement('input'); bypass.type = 'checkbox'; bypass.checked = user.subscription_bypass;
     const botBypass = document.createElement('input'); botBypass.type = 'checkbox'; botBypass.checked = user.bot_bypass;
-    const denied = document.createElement('input'); denied.type = 'checkbox'; denied.checked = user.subscription_access_denied;
-    const revoke = document.createElement('input'); revoke.type = 'checkbox';
-
-    const grantMonth = document.createElement('button'); grantMonth.type = 'button'; grantMonth.textContent = '+30 Days';
-    grantMonth.className = 'btn-outline'; grantMonth.style.cssText = 'width:auto;padding:4px 8px;font-size:11px;margin-left:4px';
-    grantMonth.addEventListener('click', () => {
-      if(!window.confirm(`Grant 30-day subscription bypass for ${user.email}?`)) return;
-      grantMonth.disabled = true;
-      fetch(`/api/admin/users/${user.id}/access/`, {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-        body: JSON.stringify({ grant_subscription_bypass_month: true }),
-      }).then(r => r.json()).then(() => window.location.reload()).finally(() => grantMonth.disabled = false);
-    });
+    const active = document.createElement('input'); active.type = 'checkbox'; active.checked = user.is_active;
 
     const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save';
     save.className = 'btn-primary'; save.style.cssText = 'width:auto;padding:4px 10px;font-size:11px;margin-left:4px';
@@ -193,19 +136,16 @@
       fetch(`/api/admin/users/${user.id}/access/`, {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-        body: JSON.stringify({ is_active: active.checked, subscription_bypass: bypass.checked, bot_bypass: botBypass.checked, subscription_access_denied: denied.checked, revoke_sessions: revoke.checked }),
+        body: JSON.stringify({ is_active: active.checked, bot_bypass: botBypass.checked }),
       }).then(r => r.json()).then(() => window.location.reload()).finally(() => save.disabled = false);
     });
 
     const wrap = document.createElement('div');
     wrap.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)';
     wrap.append(
-      'Active:', active,
-      'Sub Bypass:', bypass,
-      'Bot Bypass:', botBypass,
-      'Deny:', denied,
-      'Revoke:', revoke,
-      save, grantMonth
+      'Bypass Bot:', botBypass,
+      'Active / Unbanned:', active,
+      save
     );
     cell.appendChild(wrap);
     return cell;
@@ -234,12 +174,10 @@
       document.getElementById('admin-user-previous').onclick = () => { query.set('page', String(page - 1)); window.location.search = query.toString(); };
       document.getElementById('admin-user-next').onclick = () => { query.set('page', String(page + 1)); window.location.search = query.toString(); };
 
-      // Render Health Status KPIs
+      // Render Health Status KPIs (Database and Cache only)
       const statusGrid = document.getElementById('admin-system-status-grid');
       statusGrid.appendChild(kpiCard('Database', data.system.database.toUpperCase(), 'Status', data.system.database === 'ok' ? 'text-teal' : 'text-red'));
       statusGrid.appendChild(kpiCard('Cache (Redis)', data.system.cache.toUpperCase(), 'Status', data.system.cache === 'ok' ? 'text-teal' : 'text-red'));
-      statusGrid.appendChild(kpiCard('Deriv Feed', data.system.deriv_data.toUpperCase(), 'Live WebSocket', data.system.deriv_data === 'available' ? 'text-teal' : ''));
-      statusGrid.appendChild(kpiCard('Email SMTP', data.system.email.ready ? 'READY' : 'INCOMPLETE', data.system.email.backend, data.system.email.ready ? 'text-teal' : ''));
 
       // Render Signal Performance KPIs
       const perfGrid = document.getElementById('admin-signal-perf-grid');
@@ -260,61 +198,9 @@
           <td style="padding:10px">${text(user.phone)}</td>
           <td style="padding:10px;font-size:11px;color:var(--text2)">${user.registered_at.slice(0,10)}</td>
           <td style="padding:10px"><span style="color:${user.is_active ? 'var(--teal)' : 'var(--red)'}">${user.is_active ? 'Active' : 'Inactive'}</span></td>
-          <td style="padding:10px"><span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(59,130,246,0.1);color:var(--accent)">${user.subscription_status} (${user.subscription_tier})</span></td>
-          <td style="padding:10px;font-size:11px">${text(user.selected_market)}</td>
-          <td style="padding:10px"><button type="button" class="btn-outline" style="width:auto;padding:4px 8px;font-size:11px">Details</button></td>
         `;
-        const detailBtn = tr.querySelector('button');
-        detailBtn.addEventListener('click', () => {
-          const next = tr.nextElementSibling;
-          if(next && next.dataset.detailUser === String(user.id)) { next.remove(); return; }
-          fetch(`/api/admin/users/${user.id}/`, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-            .then(r => r.json())
-            .then(detail => {
-              const detailTr = document.createElement('tr');
-              detailTr.dataset.detailUser = String(user.id);
-              detailTr.innerHTML = `<td colspan="9" style="padding:16px;background:var(--bg3)"><pre style="font-size:11px;color:var(--text2);margin:0;white-space:pre-wrap">${JSON.stringify(detail, null, 2)}</pre></td>`;
-              tr.after(detailTr);
-            });
-        });
         tr.appendChild(accessCell(user));
         usersTable.appendChild(tr);
-      });
-
-      // Render Recent Analysis
-      const analysisTable = document.getElementById('admin-analysis');
-      data.analysis_activity.forEach(item => {
-        const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid var(--border2)';
-        tr.innerHTML = `
-          <td style="padding:10px;font-size:11px">${item.created_at.slice(0,19).replace('T',' ')}</td>
-          <td style="padding:10px">${text(item.user_email)}</td>
-          <td style="padding:10px">${text(item.market)}</td>
-          <td style="padding:10px"><strong style="color:${item.signal==='BUY'?'var(--teal)':'var(--red)'}">${text(item.signal)}</strong></td>
-          <td style="padding:10px">${item.confidence}%</td>
-          <td style="padding:10px">${text(item.entry)}</td>
-          <td style="padding:10px">${text(item.stop_loss)}</td>
-          <td style="padding:10px">${text(item.take_profit)}</td>
-          <td style="padding:10px"><span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.05)">${text(item.outcome)}</span></td>
-        `;
-        analysisTable.appendChild(tr);
-      });
-
-      // Render Payments
-      const paymentTable = document.getElementById('admin-payments');
-      data.payments.forEach(p => {
-        const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid var(--border2)';
-        tr.innerHTML = `
-          <td style="padding:10px">${p.id}</td>
-          <td style="padding:10px">${text(p.email)}</td>
-          <td style="padding:10px">${p.tier}</td>
-          <td style="padding:10px">KES ${p.amount_kes}</td>
-          <td style="padding:10px"><span style="color:${p.status==='SUCCESS'?'var(--teal)':p.status==='FAILED'?'var(--red)':'var(--accent)'}">${p.status}</span></td>
-          <td style="padding:10px;font-family:monospace">${text(p.receipt_number)}</td>
-          <td style="padding:10px;font-size:11px">${p.created_at.slice(0,10)}</td>
-        `;
-        paymentTable.appendChild(tr);
       });
 
       // Render Auth Activity

@@ -178,7 +178,7 @@ class ProfileForm(forms.ModelForm):
                 'class': 'form-input', 'id': 'prof-email',
             }),
             'phone': forms.TextInput(attrs={
-                'class': 'form-input', 'id': 'prof-phone', 'placeholder': '+1 (555) 123-4567',
+                'class': 'form-input', 'id': 'prof-phone', 'placeholder': '+254700000000', 'required': 'required',
             }),
             'bio': forms.Textarea(attrs={
                 'class': 'form-input', 'id': 'prof-bio', 'rows': 3,
