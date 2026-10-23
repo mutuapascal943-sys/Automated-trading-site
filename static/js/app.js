@@ -8,6 +8,10 @@
   let pairs = {};
   window.pairs = pairs;
   let changes = {};
+  let bids = {};
+  let asks = {};
+  let spreads = {};
+  let dayRanges = {};
   let histData = [];
   let marketCategories = {};
   let staleMarkets = {};
@@ -261,16 +265,21 @@
       var safeK = escapeHtml(k);
       var safeCat = escapeHtml(cat);
       var staleBadge = isStale ? ' <span class="market-category-badge" style="background:rgba(245,194,122,0.2);color:#f5c27a;">Stale</span>' : '';
+      var bVal = Number.isFinite(bids[k]) ? (bids[k] > 100 ? bids[k].toFixed(2) : bids[k].toFixed(5)) : '--';
+      var aVal = Number.isFinite(asks[k]) ? (asks[k] > 100 ? asks[k].toFixed(2) : asks[k].toFixed(5)) : '--';
+      var sVal = spreads[k] || '--';
+      var rVal = dayRanges[k] ? (dayRanges[k].min > 100 ? dayRanges[k].min.toFixed(2) + ' - ' + dayRanges[k].max.toFixed(2) : dayRanges[k].min.toFixed(5) + ' - ' + dayRanges[k].max.toFixed(5)) : '--';
+
       return '<div class="market-card ' + cls + '" onclick="navigateToBot(\'' + safeK + '\')">' +
         '<div class="market-pair">' + safeK + staleBadge + '<span class="market-category-badge">' + safeCat + '</span></div>' +
         '<div class="market-price-row">' +
         '<span class="market-price">' + pStr + '</span>' +
         '<span class="market-change ' + cls + '">' + (available || isStale ? sign + changeVal + '%' : '') + '</span></div>' +
         '<div class="market-details">' +
-        '<div class="mkt-detail"><span class="mkt-detail-label">Bid</span><span class="mkt-detail-value">--</span></div>' +
-        '<div class="mkt-detail"><span class="mkt-detail-label">Ask</span><span class="mkt-detail-value">--</span></div>' +
-        '<div class="mkt-detail"><span class="mkt-detail-label">Spread</span><span class="mkt-detail-value">--</span></div>' +
-        '<div class="mkt-detail"><span class="mkt-detail-label">Day Range</span><span class="mkt-detail-value">--</span></div>' +
+        '<div class="mkt-detail"><span class="mkt-detail-label">Bid</span><span class="mkt-detail-value" id="bid-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + bVal + '</span></div>' +
+        '<div class="mkt-detail"><span class="mkt-detail-label">Ask</span><span class="mkt-detail-value" id="ask-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + aVal + '</span></div>' +
+        '<div class="mkt-detail"><span class="mkt-detail-label">Spread</span><span class="mkt-detail-value" id="spread-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + sVal + '</span></div>' +
+        '<div class="mkt-detail"><span class="mkt-detail-label">Day Range</span><span class="mkt-detail-value" id="range-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + rVal + '</span></div>' +
         '</div></div>';
     }).join('') || '<div class="market-empty" role="status">Live Deriv market list unavailable</div>';
   }
@@ -461,7 +470,15 @@
           var changeEl = cards[i].querySelector('.market-change');
           if(changeEl) changeEl.textContent = sign + changeVal + '%';
           cards[i].className = 'market-card ' + cls;
-          var details = cards[i].querySelectorAll('.mkt-detail-value');
+
+          var bEl = cards[i].querySelector('[id^="bid-"]');
+          if(bEl && Number.isFinite(bids[k])) bEl.textContent = bids[k] > 100 ? bids[k].toFixed(2) : bids[k].toFixed(5);
+          var aEl = cards[i].querySelector('[id^="ask-"]');
+          if(aEl && Number.isFinite(asks[k])) aEl.textContent = asks[k] > 100 ? asks[k].toFixed(2) : asks[k].toFixed(5);
+          var sEl = cards[i].querySelector('[id^="spread-"]');
+          if(sEl && spreads[k]) sEl.textContent = spreads[k];
+          var rEl = cards[i].querySelector('[id^="range-"]');
+          if(rEl && dayRanges[k]) rEl.textContent = dayRanges[k].min > 100 ? dayRanges[k].min.toFixed(2) + ' - ' + dayRanges[k].max.toFixed(2) : dayRanges[k].min.toFixed(5) + ' - ' + dayRanges[k].max.toFixed(5);
         }
       }
     });
