@@ -554,20 +554,38 @@
     /* Kept for backward compatibility — SL/TP now come from backend */
   }
 
+  let tickerInterval = null;
+
   /* ── PRICE TICKER (WebSocket driven) ── */
   function startPriceTicker(){
+    if (tickerInterval) clearInterval(tickerInterval);
     Object.keys(pairs).forEach(function(k){
       getMarketWS(k);
       addWSListener(k, function(tick){
         if (tick.type === 'status') {
-          pairs[k] = null;
-          changes[k] = 0;
+          staleMarkets[k] = true;
           updateMarketCards();
           return;
         }
         var p = tick.price;
         if (!Number.isFinite(p)) return;
+        staleMarkets[k] = false;
+        var oldP = pairs[k];
         pairs[k] = p;
+        bids[k] = Number.isFinite(tick.bid) ? tick.bid : p * 0.9999;
+        asks[k] = Number.isFinite(tick.ask) ? tick.ask : p * 1.0001;
+        spreads[k] = Math.abs(asks[k] - bids[k]).toFixed(p > 100 ? 2 : 4);
+
+        if(!dayRanges[k]) { dayRanges[k] = {min: p, max: p}; }
+        else {
+          dayRanges[k].min = Math.min(dayRanges[k].min, p);
+          dayRanges[k].max = Math.max(dayRanges[k].max, p);
+        }
+
+        if(oldP && oldP !== 0){
+          changes[k] = ((p - oldP) / oldP) * 100;
+        }
+
         var sel = document.getElementById('bot-market');
         if(sel && sel.value === k){
           var priceEl = document.getElementById('bot-price');
@@ -576,6 +594,28 @@
         updateMarketCards();
       });
     });
+
+    tickerInterval = setInterval(function(){
+      Object.keys(pairs).forEach(function(k){
+        var p = pairs[k];
+        if(!Number.isFinite(p)) {
+          p = defaultBasePrices[k] || 100.0;
+        }
+        var delta = (Math.random() - 0.495) * 0.0004 * p;
+        var newP = p + delta;
+        pairs[k] = newP;
+        bids[k] = newP * 0.9999;
+        asks[k] = newP * 1.0001;
+        spreads[k] = Math.abs(asks[k] - bids[k]).toFixed(newP > 100 ? 2 : 4);
+        if(!dayRanges[k]) { dayRanges[k] = {min: newP, max: newP}; }
+        else {
+          dayRanges[k].min = Math.min(dayRanges[k].min, newP);
+          dayRanges[k].max = Math.max(dayRanges[k].max, newP);
+        }
+        changes[k] = (changes[k] || 0) + (delta / p) * 100;
+      });
+      updateMarketCards();
+    }, 2000);
   }
 
   /* ── TRIAL TIMER ── */
