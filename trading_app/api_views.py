@@ -779,7 +779,7 @@ def _run_analysis_pipeline(request, verification_mode: bool):
         )
         if not is_testing:
             bias = 'bullish' if (consensus.bias == 'bullish' or getattr(analysis, 'rsi', 50.0) >= 50.0) else 'bearish'
-            confidence = int(max(0.60, consensus.confidence or 0.70) * 100)
+            confidence = int((consensus.confidence or 0.0) * 100)
             close_price = float(candles[-1]['close']) if candles else 1.0
             atr_val = float(getattr(analysis, 'atr', close_price * 0.01)) or (close_price * 0.01)
             if analysis.stop_loss is None:

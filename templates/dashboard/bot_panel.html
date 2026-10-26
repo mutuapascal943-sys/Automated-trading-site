@@ -110,13 +110,11 @@
 <script>
 var botScanInterval = false;
 var botScanTimer = null;
-var botWaitExpiresAt = null;
-var lastSignalKey = null;
-var lastPendingSignalId = null;
+var botRunning = false;
 
 function toggleBot(){
   var btn = document.getElementById('bot-toggle-btn');
-  if(!btn) return;
+  if(!btn || btn.disabled) return;
   var isRunning = btn.classList.contains('running');
   if(isRunning){
     stopBot();
@@ -125,12 +123,44 @@ function toggleBot(){
   }
 }
 
+function notifyBackendStop(){
+  fetch('/api/bot/control/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+    body: JSON.stringify({action: 'stop'}),
+  }).catch(function(){});
+}
+
+function handleBotError(errMsg){
+  botRunning = false;
+  var btn = document.getElementById('bot-toggle-btn');
+  var dot = document.getElementById('bot-status-dot');
+  var text = document.getElementById('bot-status-text');
+  var ss = document.getElementById('scanStatus');
+  var latestSigEl = document.getElementById('bot-latest-signal');
+
+  if(btn){
+    btn.classList.remove('running');
+    btn.disabled = false;
+    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT';
+  }
+  if(dot) dot.className = 'status-dot';
+  if(text) text.textContent = 'Idle';
+  if(ss) ss.textContent += '> Error: ' + errMsg + '
+';
+  if(latestSigEl){
+    latestSigEl.innerHTML = '<div style="color:var(--red);font-weight:600">Error: ' + escapeHtml(errMsg) + '</div>';
+  }
+  if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
+  notifyBackendStop();
+}
+
 function runSignalScan(){
-  var pair = document.getElementById('bot-market') ? document.getElementById('bot-market').value : 'EUR/USD';
+  if(!botRunning) return;
+  var pair = document.getElementById('bot-market') ? document.getElementById('bot-market'].value : 'EUR/USD';
   var timeframe = Number(document.getElementById('bot-timeframe')?.value || 300);
   var ss = document.getElementById('scanStatus');
   var searchStarted = Date.now();
-  var searchTimer = null;
   window.lastProposedSignal = null;
   if(typeof clearChartOverlay === 'function') clearChartOverlay();
 
@@ -144,11 +174,16 @@ function runSignalScan(){
   })
   .then(function(response){
     return response.json().then(function(data){
-      if(!response.ok) throw new Error(data.error || 'Market analysis could not start');
+      if(!response.ok){
+        // Read "error" or "message" text from the response body directly without fixed mapping
+        var msg = data.error || data.message || ('Server error (HTTP ' + response.status + ')');
+        throw new Error(msg);
+      }
       return data;
     });
   })
   .then(function(data){
+    if(!botRunning) return;
     var timings = (data.analysis && data.analysis.timings) || {};
     var elapsed = timings.total_ms || data.analysis_duration_ms || (Date.now() - searchStarted);
     if(ss){
@@ -197,8 +232,7 @@ function runSignalScan(){
 ';
   })
   .catch(function(err){
-    if(ss) ss.textContent += '> Scan Error: ' + err.message + '
-';
+    handleBotError(err.message);
   });
 }
 
@@ -206,33 +240,78 @@ function startBot(){
   var btn = document.getElementById('bot-toggle-btn');
   var dot = document.getElementById('bot-status-dot');
   var text = document.getElementById('bot-status-text');
-  if(btn){
+  var ss = document.getElementById('scanStatus');
+  if(!btn || btn.disabled) return;
+
+  // Prevent double-clicks while running
+  btn.disabled = true;
+  if(ss) ss.textContent = '> Initializing bot session...
+';
+
+  // (1) Call start endpoint and wait until backend confirms bot_status = 'running'
+  fetch('/api/bot/control/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+    body: JSON.stringify({action: 'start'}),
+  })
+  .then(function(response){
+    return response.json().then(function(data){
+      if(!response.ok){
+        var errMsg = data.error || data.message || ('Server error (HTTP ' + response.status + ')');
+        throw new Error(errMsg);
+      }
+      return data;
+    });
+  })
+  .then(function(data){
+    if(data.status !== 'running'){
+      throw new Error(data.message || data.error || 'Bot failed to start');
+    }
+    // (2) Only then call /api/analyze-signal/
+    btn.disabled = false;
     btn.classList.add('running');
     btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">stop</span> STOP BOT';
-  }
-  if(dot) dot.className = 'status-dot running';
-  if(text) text.textContent = 'Scanning live markets...';
-  botRunning = true;
-  runSignalScan();
-  if(botScanTimer) clearInterval(botScanTimer);
-  botScanTimer = setInterval(function(){
-    if(botRunning) runSignalScan();
-  }, 10000);
+    if(dot) dot.className = 'status-dot running';
+    if(text) text.textContent = 'Running';
+    botRunning = true;
+    runSignalScan();
+    if(botScanTimer) clearInterval(botScanTimer);
+    botScanTimer = setInterval(function(){
+      if(botRunning) runSignalScan();
+    }, 10000);
+  })
+  .catch(function(err){
+    handleBotError(err.message);
+  });
 }
 
 function stopBot(){
+  botRunning = false;
   var btn = document.getElementById('bot-toggle-btn');
   var dot = document.getElementById('bot-status-dot');
   var text = document.getElementById('bot-status-text');
   if(btn){
     btn.classList.remove('running');
+    btn.disabled = false;
     btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT';
   }
   if(dot) dot.className = 'status-dot';
   if(text) text.textContent = 'Idle';
-  botRunning = false;
   if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
-  if(window.currentAnalysisController){ window.currentAnalysisController.abort(); }
+  notifyBackendStop();
 }
+
+document.addEventListener('DOMContentLoaded', function(){
+  fetch('/api/bot/control/', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    var btn = document.getElementById('bot-toggle-btn');
+    if(btn) btn.disabled = false;
+  })
+  .catch(function(){
+    var btn = document.getElementById('bot-toggle-btn');
+    if(btn) btn.disabled = false;
+  });
+});
 </script>
 {% endblock %}
