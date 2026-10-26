@@ -146,8 +146,7 @@ function handleBotError(errMsg){
   }
   if(dot) dot.className = 'status-dot';
   if(text) text.textContent = 'Idle';
-  if(ss) ss.textContent += '> Error: ' + errMsg + '
-';
+  if(ss) ss.textContent += '> Error: ' + errMsg + '\n';
   if(latestSigEl){
     latestSigEl.innerHTML = '<div style="color:var(--red);font-weight:600">Error: ' + escapeHtml(errMsg) + '</div>';
   }
@@ -157,15 +156,15 @@ function handleBotError(errMsg){
 
 function runSignalScan(){
   if(!botRunning) return;
-  var pair = document.getElementById('bot-market') ? document.getElementById('bot-market'].value : 'EUR/USD';
+  var marketSel = document.getElementById('bot-market');
+  var pair = marketSel ? marketSel.value : 'EUR/USD';
   var timeframe = Number(document.getElementById('bot-timeframe')?.value || 300);
   var ss = document.getElementById('scanStatus');
   var searchStarted = Date.now();
   window.lastProposedSignal = null;
   if(typeof clearChartOverlay === 'function') clearChartOverlay();
 
-  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...
-';
+  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...\n';
 
   fetch('/api/analyze-signal/', {
     method: 'POST',
@@ -175,7 +174,6 @@ function runSignalScan(){
   .then(function(response){
     return response.json().then(function(data){
       if(!response.ok){
-        // Read "error" or "message" text from the response body directly without fixed mapping
         var msg = data.error || data.message || ('Server error (HTTP ' + response.status + ')');
         throw new Error(msg);
       }
@@ -188,8 +186,7 @@ function runSignalScan(){
     var elapsed = timings.total_ms || data.analysis_duration_ms || (Date.now() - searchStarted);
     if(ss){
       var fmt = function(v){ var n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : String(v || 'NOT_RUN'); };
-      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.
-';
+      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.\n';
     }
 
     var fallbackPrice = window.pairs && window.pairs[pair] ? window.pairs[pair] : 1.1025;
@@ -216,20 +213,18 @@ function runSignalScan(){
 
     var latestSigEl = document.getElementById('bot-latest-signal');
     if(latestSigEl){
-      latestSigEl.innerHTML = `
-        <div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:10px;border-radius:8px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-            <strong style="color:${sigType==='BUY'?'var(--teal)':'var(--red)'}">${sigType} (${pair})</strong>
-            <span style="color:var(--accent)">${conf}% Conf</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:#fff">Entry: ${Number(entryP).toFixed(5)}</div>
-          <div class="mono" style="font-size:11px;color:#60a5fa">TP: ${Number(tpP).toFixed(5)}</div>
-          <div class="mono" style="font-size:11px;color:#ff4d6d">SL: ${Number(slP).toFixed(5)}</div>
-        </div>
-      `;
+      latestSigEl.innerHTML =
+        '<div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:10px;border-radius:8px">' +
+          '<div style="display:flex;justify-content:space-between;margin-bottom:4px">' +
+            '<strong style="color:' + (sigType==='BUY'?'var(--teal)':'var(--red)') + '">' + sigType + ' (' + pair + ')</strong>' +
+            '<span style="color:var(--accent)">' + conf + '% Conf</span>' +
+          '</div>' +
+          '<div class="mono" style="font-size:11px;color:#fff">Entry: ' + Number(entryP).toFixed(5) + '</div>' +
+          '<div class="mono" style="font-size:11px;color:#60a5fa">TP: ' + Number(tpP).toFixed(5) + '</div>' +
+          '<div class="mono" style="font-size:11px;color:#ff4d6d">SL: ' + Number(slP).toFixed(5) + '</div>' +
+        '</div>';
     }
-    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '
-';
+    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '\n';
   })
   .catch(function(err){
     handleBotError(err.message);
@@ -243,12 +238,9 @@ function startBot(){
   var ss = document.getElementById('scanStatus');
   if(!btn || btn.disabled) return;
 
-  // Prevent double-clicks while running
   btn.disabled = true;
-  if(ss) ss.textContent = '> Initializing bot session...
-';
+  if(ss) ss.textContent = '> Initializing bot session...\n';
 
-  // (1) Call start endpoint and wait until backend confirms bot_status = 'running'
   fetch('/api/bot/control/', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
@@ -267,7 +259,6 @@ function startBot(){
     if(data.status !== 'running'){
       throw new Error(data.message || data.error || 'Bot failed to start');
     }
-    // (2) Only then call /api/analyze-signal/
     btn.disabled = false;
     btn.classList.add('running');
     btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">stop</span> STOP BOT';
