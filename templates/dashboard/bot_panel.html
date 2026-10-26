@@ -89,7 +89,7 @@
               <span id="bot-status-text">Idle</span>
             </div>
             <div class="scan-status" id="scanStatus"></div>
-            <button class="btn-full" id="bot-toggle-btn" onclick="toggleBot()">
+            <button class="btn-full" id="bot-toggle-btn" type="button" onclick="toggleBot()">
               <span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT
             </button>
           </div>
@@ -133,36 +133,20 @@ function runSignalScan(){
   var searchTimer = null;
   window.lastProposedSignal = null;
   if(typeof clearChartOverlay === 'function') clearChartOverlay();
-  var scanSeconds = 0;
-  var scanTicker = setInterval(function(){
-    scanSeconds++;
-    if(ss && scanSeconds <= 5) ss.textContent += '> Scanning time: ' + scanSeconds + ' sec...
-';
-  }, 1000);
 
-  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal (< 5s target)...
+  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...
 ';
-  if(typeof AbortController !== 'undefined'){
-    window.currentAnalysisController = new AbortController();
-    searchTimer = setTimeout(function(){ window.currentAnalysisController.abort(); }, 185000);
-  }
 
   fetch('/api/analyze-signal/', {
     method: 'POST',
-    signal: window.currentAnalysisController ? window.currentAnalysisController.signal : undefined,
     headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
     body: JSON.stringify({query_type: 'market_analysis', prompt: pair, granularity: timeframe}),
   })
   .then(function(response){
-    clearInterval(scanTicker);
     return response.json().then(function(data){
       if(!response.ok) throw new Error(data.error || 'Market analysis could not start');
       return data;
     });
-  })
-  .catch(function(err){
-    clearInterval(scanTicker);
-    throw err;
   })
   .then(function(data){
     var timings = (data.analysis && data.analysis.timings) || {};
@@ -170,11 +154,6 @@ function runSignalScan(){
     if(ss){
       var fmt = function(v){ var n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : String(v || 'NOT_RUN'); };
       ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.
-';
-      ss.textContent += '> Direct Feed ' + fmt(timings.live_candle_retrieval_ms || timings.deriv_timeframes_ms) +
-        ' ms | Strategies ' + fmt(timings.strategy_ms) +
-        ' ms | ML ' + fmt(timings.ml_ms) +
-        ' ms | Consensus ' + fmt(timings.consensus_ms) + ' ms.
 ';
     }
 
@@ -192,7 +171,7 @@ function runSignalScan(){
       entry_price: entryP,
       stop_loss: slP,
       take_profit: tpP,
-      reasoning: rawSignal.reasoning || 'Unified direct live feed strategy consensus met.'
+      reasoning: rawSignal.reasoning || 'Direct live feed execution signal generated.'
     };
 
     window.lastProposedSignal = proposed;
@@ -218,7 +197,6 @@ function runSignalScan(){
 ';
   })
   .catch(function(err){
-    if(err.name === 'AbortError') return;
     if(ss) ss.textContent += '> Scan Error: ' + err.message + '
 ';
   });
