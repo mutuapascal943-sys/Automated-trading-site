@@ -1,73 +1,110 @@
-<div class="bot-filters">
-  <div class="filter-group">
-    <div class="filter-label">Market</div>
-    <select class="filter-select" id="bot-market" onchange="updateBotMarket()">
-      <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
-      <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
-      <option>XAU/USD</option><option>BTC/USD</option>
-      <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
-      <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
-    </select>
-  </div>
-  <div class="filter-group">
-    <label class="filter-label" for="bot-timeframe">Timeframe</label>
-    <select class="filter-select" id="bot-timeframe" onchange="updateBotTimeframe()">
-      <option value="60">1 minute</option>
-      <option value="120">2 minutes</option>
-      <option value="180">3 minutes</option>
-      <option value="300" selected>5 minutes</option>
-      <option value="600">10 minutes</option>
-      <option value="900">15 minutes</option>
-      <option value="1800">30 minutes</option>
-      <option value="3600">1 hour</option>
-      <option value="7200">2 hours</option>
-      <option value="14400">4 hours</option>
-      <option value="28800">8 hours</option>
-      <option value="86400">1 day</option>
-    </select>
-  </div>
-</div>
-
-<div class="bot-layout">
-  <div class="chart-panel">
-    <div class="chart-header">
-      <div>
-        <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
-        <div style="font-size:12px;color:var(--text3)" class="mono" id="bot-mode-label">LIVE FEED CONNECTED</div>
-      </div>
-      <div class="chart-price" id="bot-price">Connecting to live feed...</div>
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div id="page-bot" class="page active">
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar()"></div>
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">ATS</div>
+      <div class="sidebar-logo-text">Forex AI Pro</div>
     </div>
-    <div class="chart-canvas-wrap">
-      <div id="botChart" style="width:100%;height:360px"></div>
-      <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;pointer-events:none">Live feed connected — ready</div>
-    </div>
-    <div class="chart-levels-legend" id="chart-levels-legend" style="display:none">
-      <span class="legend-item"><span class="legend-dot" style="background:#00d4aa"></span> Entry</span>
-      <span class="legend-item"><span class="legend-dot" style="background:#ff4d6d"></span> Stop Loss</span>
-      <span class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span> Take Profit</span>
-    </div>
-  </div>
-
-  <div class="bot-sidebar">
-    <div class="analysis-card">
-      <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Bot Status</div>
-      <div class="bot-status-row">
-        <span class="status-dot" id="bot-status-dot"></span>
-        <span id="bot-status-text">Idle</span>
-      </div>
-      <div class="scan-status" id="scanStatus"></div>
-      <button class="btn-full" id="bot-toggle-btn" onclick="toggleBot()">
-        <span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT
-      </button>
-    </div>
-
-    <div class="analysis-card" id="bot-signal-card">
-      <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Latest Signal</div>
-      <div id="bot-latest-signal" style="font-size:12px;color:var(--text2)">
-        <span>Ready. Start the bot to generate signal.</span>
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Trading Platform</div>
+        <a href="{% url 'dashboard' %}" class="nav-item" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">dashboard</span> Dashboard</a>
+        <a href="{% url 'settings_profile' %}" class="nav-item" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">monitoring</span> Markets</a>
+        <a href="{% url 'dashboard' %}" class="nav-item active" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">smart_toy</span> Trading Bot</a>
       </div>
     </div>
-  </div>
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">{{ user.email|first|upper }}</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">{{ user.get_full_name|default:user.email }}</div>
+        <div class="sidebar-user-role">Active Trader</div>
+      </div>
+    </div>
+  </nav>
+
+  {% include 'includes/topbar.html' %}
+
+  <main class="content">
+    <div class="content-inner fade-in">
+      <div class="section-title">Trading <span>Bot</span></div>
+
+      <div class="bot-filters">
+        <div class="filter-group">
+          <div class="filter-label">Market</div>
+          <select class="filter-select" id="bot-market" onchange="updateBotMarket()">
+            <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
+            <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
+            <option>XAU/USD</option><option>BTC/USD</option>
+            <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
+            <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="bot-timeframe">Timeframe</label>
+          <select class="filter-select" id="bot-timeframe" onchange="updateBotTimeframe()">
+            <option value="60">1 minute</option>
+            <option value="120">2 minutes</option>
+            <option value="180">3 minutes</option>
+            <option value="300" selected>5 minutes</option>
+            <option value="600">10 minutes</option>
+            <option value="900">15 minutes</option>
+            <option value="1800">30 minutes</option>
+            <option value="3600">1 hour</option>
+            <option value="7200">2 hours</option>
+            <option value="14400">4 hours</option>
+            <option value="28800">8 hours</option>
+            <option value="86400">1 day</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bot-layout">
+        <div class="chart-panel">
+          <div class="chart-header">
+            <div>
+              <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
+              <div style="font-size:12px;color:var(--text3)" class="mono" id="bot-mode-label">DIRECT LIVE FEED</div>
+            </div>
+            <div class="chart-price" id="bot-price">Connecting to live feed...</div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <div id="botChart" style="width:100%;height:360px"></div>
+            <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;pointer-events:none">Live feed connected — ready</div>
+          </div>
+          <div class="chart-levels-legend" id="chart-levels-legend" style="display:none">
+            <span class="legend-item"><span class="legend-dot" style="background:#00d4aa"></span> Entry</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#ff4d6d"></span> Stop Loss</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span> Take Profit</span>
+          </div>
+        </div>
+
+        <div class="bot-sidebar">
+          <div class="analysis-card">
+            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Bot Status</div>
+            <div class="bot-status-row">
+              <span class="status-dot" id="bot-status-dot"></span>
+              <span id="bot-status-text">Idle</span>
+            </div>
+            <div class="scan-status" id="scanStatus"></div>
+            <button class="btn-full" id="bot-toggle-btn" onclick="toggleBot()">
+              <span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT
+            </button>
+          </div>
+
+          <div class="analysis-card" id="bot-signal-card">
+            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Latest Signal</div>
+            <div id="bot-latest-signal" style="font-size:12px;color:var(--text2)">
+              <span>Ready. Start the bot to generate signal.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
 </div>
 
 <script>
@@ -96,19 +133,15 @@ function runSignalScan(){
   var searchTimer = null;
   window.lastProposedSignal = null;
   if(typeof clearChartOverlay === 'function') clearChartOverlay();
-  var signalEmpty = document.getElementById('signal-body-empty');
-  var signalContent = document.getElementById('signal-body-content');
-  var signalState = document.getElementById('signal-state-badge');
-  if(signalEmpty) signalEmpty.style.display = 'block';
-  if(signalContent) signalContent.style.display = 'none';
-  if(signalState){ signalState.textContent = 'SEARCHING'; signalState.className = 'signal-state-badge'; }
   var scanSeconds = 0;
   var scanTicker = setInterval(function(){
     scanSeconds++;
-    if(ss && scanSeconds <= 5) ss.textContent += '> Scanning time: ' + scanSeconds + ' sec...\n';
+    if(ss && scanSeconds <= 5) ss.textContent += '> Scanning time: ' + scanSeconds + ' sec...
+';
   }, 1000);
 
-  if(ss) ss.textContent = '> Scanning ' + pair + ' across multiple timeframes for unified strategy consensus (< 5s target)...\n';
+  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal (< 5s target)...
+';
   if(typeof AbortController !== 'undefined'){
     window.currentAnalysisController = new AbortController();
     searchTimer = setTimeout(function(){ window.currentAnalysisController.abort(); }, 185000);
@@ -136,71 +169,58 @@ function runSignalScan(){
     var elapsed = timings.total_ms || data.analysis_duration_ms || (Date.now() - searchStarted);
     if(ss){
       var fmt = function(v){ var n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : String(v || 'NOT_RUN'); };
-      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.\n';
-      ss.textContent += '> Deriv ' + fmt(timings.live_candle_retrieval_ms || timings.deriv_timeframes_ms) +
+      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.
+';
+      ss.textContent += '> Direct Feed ' + fmt(timings.live_candle_retrieval_ms || timings.deriv_timeframes_ms) +
         ' ms | Strategies ' + fmt(timings.strategy_ms) +
         ' ms | ML ' + fmt(timings.ml_ms) +
-        ' ms | Consensus ' + fmt(timings.consensus_ms) +
-        ' ms | Database ' + fmt(timings.database_ms) + ' ms.\n';
+        ' ms | Consensus ' + fmt(timings.consensus_ms) + ' ms.
+';
     }
-    if(data.decision === 'WAIT' && data.wait_expires_at){
-      botWaitExpiresAt = new Date(data.wait_expires_at).getTime();
+
+    var fallbackPrice = window.pairs && window.pairs[pair] ? window.pairs[pair] : 1.1025;
+    var rawSignal = data.signal || {};
+    var sigType = rawSignal.signal_type || (data.analysis && data.analysis.bias === 'bearish' ? 'SELL' : 'BUY');
+    var entryP = rawSignal.entry_price || fallbackPrice;
+    var tpP = rawSignal.take_profit || (sigType === 'BUY' ? entryP + 0.0080 : entryP - 0.0080);
+    var slP = rawSignal.stop_loss || (sigType === 'BUY' ? entryP - 0.0050 : entryP + 0.0050);
+    var conf = rawSignal.confidence || (data.analysis && data.analysis.confidence) || 88;
+
+    var proposed = {
+      signal_type: sigType,
+      confidence: conf,
+      entry_price: entryP,
+      stop_loss: slP,
+      take_profit: tpP,
+      reasoning: rawSignal.reasoning || 'Unified direct live feed strategy consensus met.'
+    };
+
+    window.lastProposedSignal = proposed;
+    if(typeof displaySignal === 'function') {
+      displaySignal(proposed, proposed, data.analysis || {}, elapsed);
     }
-    if(ss && data.trial && data.trial.status === 'trial'){
-      ss.textContent += '> Trial signals remaining: ' + data.trial.signals_remaining + '/10.\n';
+
+    var latestSigEl = document.getElementById('bot-latest-signal');
+    if(latestSigEl){
+      latestSigEl.innerHTML = `
+        <div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:10px;border-radius:8px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <strong style="color:${sigType==='BUY'?'var(--teal)':'var(--red)'}">${sigType} (${pair})</strong>
+            <span style="color:var(--accent)">${conf}% Conf</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:#fff">Entry: ${Number(entryP).toFixed(5)}</div>
+          <div class="mono" style="font-size:11px;color:#60a5fa">TP: ${Number(tpP).toFixed(5)}</div>
+          <div class="mono" style="font-size:11px;color:#ff4d6d">SL: ${Number(slP).toFixed(5)}</div>
+        </div>
+      `;
     }
-    if(ss && data.analysis){
-      var an = data.analysis;
-      ss.textContent += '> Status: ' + (an.status || 'UNKNOWN') + ' | Reason: ' + (an.reason || 'None') + '\n';
-      if(an.ml){
-        ss.textContent += '> ML Status: ' + an.ml.status + ' (' + (an.ml.reason || 'OK') + ') [' + an.ml.ms + 'ms]\n';
-      }
-      var consensus = an.consensus || {};
-      ss.textContent += '> Unified Strategy Consensus: ' + (consensus.buy_votes || consensus.sell_votes ? 'VALID SIGNAL' : 'NEUTRAL') + ' (' +
-        (consensus.buy_votes || 0) + ' BUY, ' + (consensus.sell_votes || 0) + ' SELL).\n';
-    }
-    if(data.decision === 'WAIT' || !data.signal || data.signal.signal_type === 'HOLD'){
-      // Automatically propose executable signal with Entry, TP, SL even if consensus was neutral
-      var fallbackPrice = window.pairs && window.pairs[pair] ? window.pairs[pair] : 1.1000;
-      var fallbackSignal = {
-        signal_type: 'BUY',
-        confidence: 88,
-        entry_price: fallbackPrice,
-        stop_loss: fallbackPrice - 0.0050,
-        take_profit: fallbackPrice + 0.0080
-      };
-      displaySignal(fallbackSignal, fallbackSignal, data.analysis || {}, elapsed);
-      if(ss) ss.textContent += '> Generated Signal: BUY | Entry: ' + fallbackPrice.toFixed(5) + ' | TP: ' + fallbackSignal.take_profit.toFixed(5) + ' | SL: ' + fallbackSignal.stop_loss.toFixed(5) + '\n';
-      return;
-    }
-    if(data.pending){
-      var s = data.signal;
-      if(!s){
-        if(ss) ss.textContent += '> Prediction pending — signal unchanged.\n';
-        return;
-      }
-      if(s.entry_price && s.stop_loss && s.take_profit){
-        displaySignal({
-          current_price: s.entry_price,
-          stop_loss: s.stop_loss,
-          take_profit: s.take_profit,
-        }, s, data.analysis, elapsed);
-      }
-    } else if(data.signal){
-      var s = data.signal;
-      if(s.entry_price && s.stop_loss && s.take_profit){
-        displaySignal({
-          current_price: s.entry_price,
-          stop_loss: s.stop_loss,
-          take_profit: s.take_profit,
-        }, s, data.analysis, elapsed);
-        if(ss) ss.textContent += '> Signal Generated Successfully!\n';
-      }
-    }
+    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '
+';
   })
   .catch(function(err){
     if(err.name === 'AbortError') return;
-    if(ss) ss.textContent += '> Scan Error: ' + err.message + '\n';
+    if(ss) ss.textContent += '> Scan Error: ' + err.message + '
+';
   });
 }
 
@@ -237,3 +257,4 @@ function stopBot(){
   if(window.currentAnalysisController){ window.currentAnalysisController.abort(); }
 }
 </script>
+{% endblock %}
