@@ -27,13 +27,14 @@
 
   {% include 'includes/topbar.html' %}
 
-  <main class="content" style="margin-left:220px;width:calc(100% - 220px);max-width:none;">
-    <div class="content-inner fade-in" style="padding:24px 32px;width:100%;max-width:none;">
-      <div class="section-title">Trading <span>Bot</span></div>
+  <main class="content" style="margin-left:220px;width:calc(100% - 220px);max-width:none;padding-top:76px;">
+    <div class="content-inner fade-in" style="padding:16px 24px;width:100%;max-width:none;">
+      <div class="section-title" style="margin-bottom:16px;">Trading <span>Bot</span></div>
 
+      <!-- EXACT 50/50 TWO-COLUMN SPLIT (CHART ON LEFT HALF, CONTROLS/STATUS/SIGNAL ON RIGHT HALF) -->
       <div class="bot-layout" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;width:100%;max-width:none;">
 
-        <!-- LEFT HALF: Market Chart -->
+        <!-- LEFT HALF: Market Chart Panel -->
         <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;">
           <div class="chart-header">
             <div>
@@ -42,7 +43,7 @@
             </div>
             <div class="chart-price" id="bot-price">Connecting to live feed...</div>
           </div>
-          <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:500px;">
+          <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:560px;">
             <div id="botChart" style="width:100%;height:100%"></div>
             <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;pointer-events:none">Live feed connected — ready</div>
           </div>
@@ -53,7 +54,7 @@
           </div>
         </div>
 
-        <!-- RIGHT HALF: Market Filters, Timeframe & Bot Panels -->
+        <!-- RIGHT HALF: Market Filters, Bot Status & Latest Signal -->
         <div class="bot-sidebar" style="width:100%;display:flex;flex-direction:column;gap:20px;">
 
           <div class="analysis-card" style="width:100%;">
