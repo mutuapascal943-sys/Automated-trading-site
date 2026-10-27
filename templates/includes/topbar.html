@@ -1,7 +1,8 @@
 <header class="topbar">
   <button class="hamburger" onclick="toggleSidebar()"><span class="material-symbols-outlined hamburger-icon">menu</span></button>
   <div class="topbar-title" id="topbar-title">{{ page_title|default:"Dashboard" }}</div>
-  <a href="{% url 'profile_page' %}" class="topbar-avatar-link" title="My Profile">
+  <a href="{% url 'profile_page' %}" class="topbar-avatar-link" title="My Profile" style="display:flex;align-items:center;gap:6px;color:var(--text);text-decoration:none;">
+    <span class="material-symbols-outlined" style="font-size:22px;color:var(--accent);">account_circle</span>
     {% if user.avatar %}
       <img src="{{ user.avatar.url }}" alt="Profile" class="topbar-avatar-img">
     {% else %}

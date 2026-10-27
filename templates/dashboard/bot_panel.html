@@ -27,15 +27,15 @@
 
   {% include 'includes/topbar.html' %}
 
-  <main class="content" style="margin-left:220px;width:calc(100% - 220px);max-width:none;padding-top:76px;">
-    <div class="content-inner fade-in" style="padding:16px 24px;width:100%;max-width:none;">
+  <main class="content" style="margin-left:220px;width:calc(100% - 220px);max-width:none;padding-top:76px;height:100vh;display:flex;flex-direction:column;">
+    <div class="content-inner fade-in" style="padding:16px 24px 24px 24px;width:100%;max-width:none;flex:1;display:flex;flex-direction:column;">
       <div class="section-title" style="margin-bottom:16px;">Trading <span>Bot</span></div>
 
       <!-- EXACT 50/50 TWO-COLUMN SPLIT (CHART ON LEFT HALF, CONTROLS/STATUS/SIGNAL ON RIGHT HALF) -->
-      <div class="bot-layout" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;width:100%;max-width:none;">
+      <div class="bot-layout" style="display:grid;grid-template-columns:65% 35%;gap:24px;align-items:stretch;width:100%;max-width:none;flex:1;">
 
         <!-- LEFT HALF: Market Chart Panel -->
-        <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;">
+        <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;min-height:680px;">
           <div class="chart-header">
             <div>
               <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
