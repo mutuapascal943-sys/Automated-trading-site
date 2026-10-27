@@ -170,7 +170,7 @@ class TradingSignal(models.Model):
     stop_loss = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
     take_profit = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
     outcome = models.CharField(max_length=10, default='PENDING', choices=[
-        ('PENDING', 'Pending'), ('WIN', 'Win'), ('LOSS', 'Loss'), ('UNKNOWN', 'Unknown'),
+        ('PENDING', 'Pending'), ('WIN', 'Win'), ('LOSS', 'Loss'), ('TIMED_OUT', 'Timed out'), ('UNKNOWN', 'Unknown'),
     ])
     outcome_price = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
     outcome_resolved_at = models.DateTimeField(null=True, blank=True)

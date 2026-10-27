@@ -1601,7 +1601,7 @@ def predictions_view(request):
             signal.outcome_price = signal.take_profit if signal.outcome == 'WIN' else signal.stop_loss
             signal.outcome_resolved_at = signal.created_at + timedelta(hours=1)
             signal.save(update_fields=['outcome', 'outcome_price', 'outcome_resolved_at'])
-        status = {'WIN': 'Correct', 'LOSS': 'Missed'}.get(signal.outcome, 'Pending')
+        status = {'WIN': 'Correct', 'LOSS': 'Missed', 'TIMED_OUT': 'Timed out'}.get(signal.outcome, 'Pending')
         history.append({
             'id': signal.id,
             'date': (signal.outcome_resolved_at or signal.created_at).isoformat(),
