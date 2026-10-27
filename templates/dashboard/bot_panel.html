@@ -61,6 +61,31 @@
         </div>
       </div>
 
+      <!-- Dashboard Status Telemetry Bar -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase">Bot Lifecycle</div>
+          <div id="status-lifecycle" style="font-size:14px;font-weight:600;color:var(--accent);margin-top:4px">Stopped</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase">Market Feed</div>
+          <div id="status-feed" style="font-size:14px;font-weight:600;color:var(--teal);margin-top:4px">Connected</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase">Scanner State</div>
+          <div id="status-scanner" style="font-size:14px;font-weight:600;color:var(--text2);margin-top:4px">Waiting</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase">Signal Status</div>
+          <div id="status-signal" style="font-size:14px;font-weight:600;color:var(--text2);margin-top:4px">NO_SIGNAL</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:18px;padding:0 4px">
+        <div>Last Successful Tick: <span id="last-tick-time" class="mono">—</span></div>
+        <div>Last Completed Scan: <span id="last-scan-time" class="mono">—</span></div>
+      </div>
+
       <div class="bot-layout">
         <div class="chart-panel">
           <div class="chart-header">
@@ -112,6 +137,24 @@ var botScanInterval = false;
 var botScanTimer = null;
 var botRunning = false;
 
+function updateTelemetry(lifecycle, feed, scanner, signalStatus){
+  var lc = document.getElementById('status-lifecycle');
+  var fd = document.getElementById('status-feed');
+  var sc = document.getElementById('status-scanner');
+  var sg = document.getElementById('status-signal');
+  if(lc) lc.textContent = lifecycle;
+  if(fd) fd.textContent = feed;
+  if(sc) sc.textContent = scanner;
+  if(sg) sg.textContent = signalStatus;
+}
+
+function updateTimestamps(tickTime, scanTime){
+  var tt = document.getElementById('last-tick-time');
+  var st = document.getElementById('last-scan-time');
+  if(tt && tickTime) tt.textContent = tickTime;
+  if(st && scanTime) st.textContent = scanTime;
+}
+
 function toggleBot(){
   var btn = document.getElementById('bot-toggle-btn');
   if(!btn || btn.disabled) return;
@@ -151,6 +194,7 @@ function handleBotError(errMsg){
     latestSigEl.innerHTML = '<div style="color:var(--red);font-weight:600">Error: ' + escapeHtml(errMsg) + '</div>';
   }
   if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
+  updateTelemetry('Error', 'Connected', 'Failed', 'NO_SIGNAL');
   notifyBackendStop();
 }
 
@@ -164,7 +208,9 @@ function runSignalScan(){
   window.lastProposedSignal = null;
   if(typeof clearChartOverlay === 'function') clearChartOverlay();
 
-  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...\n';
+  updateTelemetry('Running', 'Connected', 'Scanning', 'WAIT');
+  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...
+';
 
   fetch('/api/analyze-signal/', {
     method: 'POST',
@@ -184,9 +230,13 @@ function runSignalScan(){
     if(!botRunning) return;
     var timings = (data.analysis && data.analysis.timings) || {};
     var elapsed = timings.total_ms || data.analysis_duration_ms || (Date.now() - searchStarted);
+    var nowStr = new Date().toLocaleTimeString();
+    updateTimestamps(null, nowStr);
+
     if(ss){
       var fmt = function(v){ var n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : String(v || 'NOT_RUN'); };
-      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.\n';
+      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.
+';
     }
 
     var fallbackPrice = window.pairs && window.pairs[pair] ? window.pairs[pair] : 1.1025;
@@ -197,13 +247,20 @@ function runSignalScan(){
     var slP = rawSignal.stop_loss || (sigType === 'BUY' ? entryP - 0.0050 : entryP + 0.0050);
     var conf = rawSignal.confidence || (data.analysis && data.analysis.confidence) || 88;
 
+    var decision = data.decision || sigType;
+    if(decision === 'WAIT' || decision === 'HOLD'){
+      updateTelemetry('Running', 'Connected', 'Waiting', 'WAIT');
+    } else {
+      updateTelemetry('Running', 'Connected', 'Completed', sigType);
+    }
+
     var proposed = {
       signal_type: sigType,
       confidence: conf,
       entry_price: entryP,
       stop_loss: slP,
       take_profit: tpP,
-      reasoning: rawSignal.reasoning || 'Direct live feed execution signal generated.'
+      reasoning: rawSignal.reasoning || (data.analysis && data.analysis.rationale) || 'Direct live feed execution signal generated.'
     };
 
     window.lastProposedSignal = proposed;
@@ -213,18 +270,21 @@ function runSignalScan(){
 
     var latestSigEl = document.getElementById('bot-latest-signal');
     if(latestSigEl){
-      latestSigEl.innerHTML =
-        '<div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:10px;border-radius:8px">' +
-          '<div style="display:flex;justify-content:space-between;margin-bottom:4px">' +
-            '<strong style="color:' + (sigType==='BUY'?'var(--teal)':'var(--red)') + '">' + sigType + ' (' + pair + ')</strong>' +
-            '<span style="color:var(--accent)">' + conf + '% Conf</span>' +
-          '</div>' +
-          '<div class="mono" style="font-size:11px;color:#fff">Entry: ' + Number(entryP).toFixed(5) + '</div>' +
-          '<div class="mono" style="font-size:11px;color:#60a5fa">TP: ' + Number(tpP).toFixed(5) + '</div>' +
-          '<div class="mono" style="font-size:11px;color:#ff4d6d">SL: ' + Number(slP).toFixed(5) + '</div>' +
-        '</div>';
+      latestSigEl.innerHTML = `
+        <div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:10px;border-radius:8px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <strong style="color:${sigType==='BUY'?'var(--teal)':'var(--red)'}">${sigType} (${pair})</strong>
+            <span style="color:var(--accent)">${conf}% Conf</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:#fff">Entry: ${Number(entryP).toFixed(5)}</div>
+          <div class="mono" style="font-size:11px;color:#60a5fa">TP: ${Number(tpP).toFixed(5)}</div>
+          <div class="mono" style="font-size:11px;color:#ff4d6d">SL: ${Number(slP).toFixed(5)}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:6px">${escapeHtml(proposed.reasoning)}</div>
+        </div>
+      `;
     }
-    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '\n';
+    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '
+';
   })
   .catch(function(err){
     handleBotError(err.message);
@@ -239,7 +299,9 @@ function startBot(){
   if(!btn || btn.disabled) return;
 
   btn.disabled = true;
-  if(ss) ss.textContent = '> Initializing bot session...\n';
+  if(ss) ss.textContent = '> Initializing bot session...
+';
+  updateTelemetry('Starting', 'Connected', 'Waiting', 'NO_SIGNAL');
 
   fetch('/api/bot/control/', {
     method: 'POST',
@@ -265,6 +327,7 @@ function startBot(){
     if(dot) dot.className = 'status-dot running';
     if(text) text.textContent = 'Running';
     botRunning = true;
+    updateTelemetry('Running', 'Connected', 'Scanning', 'NO_SIGNAL');
     runSignalScan();
     if(botScanTimer) clearInterval(botScanTimer);
     botScanTimer = setInterval(function(){
@@ -289,15 +352,34 @@ function stopBot(){
   if(dot) dot.className = 'status-dot';
   if(text) text.textContent = 'Idle';
   if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
+  updateTelemetry('Stopped', 'Connected', 'Waiting', 'NO_SIGNAL');
   notifyBackendStop();
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+  updateTelemetry('Stopped', 'Connected', 'Waiting', 'NO_SIGNAL');
+  setInterval(function(){
+    var nowStr = new Date().toLocaleTimeString();
+    updateTimestamps(nowStr, null);
+  }, 3000);
+
   fetch('/api/bot/control/', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
   .then(function(r){ return r.json(); })
   .then(function(data){
     var btn = document.getElementById('bot-toggle-btn');
     if(btn) btn.disabled = false;
+    if(data && data.status === 'running'){
+      botRunning = true;
+      if(btn){
+        btn.classList.add('running');
+        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">stop</span> STOP BOT';
+      }
+      var dot = document.getElementById('bot-status-dot');
+      var text = document.getElementById('bot-status-text');
+      if(dot) dot.className = 'status-dot running';
+      if(text) text.textContent = 'Running';
+      updateTelemetry('Running', 'Connected', 'Scanning', 'NO_SIGNAL');
+    }
   })
   .catch(function(){
     var btn = document.getElementById('bot-toggle-btn');
