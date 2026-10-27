@@ -978,6 +978,8 @@
   function getCSRF(){
     var meta = document.querySelector('meta[name="csrf-token"]');
     if(meta && meta.content) return meta.content;
+    var input = document.querySelector('[name="csrfmiddlewaretoken"]');
+    if(input && input.value) return input.value;
     var m = document.cookie.match(/csrftoken=([^;]+)/);
     return m ? m[1] : '';
   }
