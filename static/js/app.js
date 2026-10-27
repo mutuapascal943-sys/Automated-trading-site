@@ -1080,13 +1080,13 @@
       botChartContainer.id = 'tv-bot-chart';
       botChartContainer.style.width = '100%';
       botChartContainer.style.minHeight = '300px';
-      botChartContainer.style.height = Math.max(300, Math.min(560, window.innerHeight * 0.5)) + 'px';
+      botChartContainer.style.height = Math.max(450, Math.min(680, window.innerHeight * 0.72)) + 'px';
       wrap.innerHTML = '';
       wrap.appendChild(botChartContainer);
     } else {
       wrap.innerHTML = '';
       wrap.appendChild(botChartContainer);
-      botChartContainer.style.height = Math.max(300, Math.min(560, window.innerHeight * 0.5)) + 'px';
+      botChartContainer.style.height = Math.max(450, Math.min(680, window.innerHeight * 0.72)) + 'px';
     }
 
     var sel = document.getElementById('bot-market');
