@@ -645,39 +645,51 @@
   }
 
   function loadPredictionHistory(){
+    var cached = localStorage.getItem('ats_history');
+    if(cached){
+      try {
+        var data = JSON.parse(cached);
+        processHistoryData(data);
+      } catch(e){}
+    }
     fetch('/api/predictions/?t=' + Date.now(), {
       headers: {'X-Requested-With': 'XMLHttpRequest'},
     })
     .then(function(r){ return r.json() })
     .then(function(data){
-      var rows = data.history || [];
-      rows.forEach(function(p){
-        var prev = prevPredStatus[p.id];
-        if(prev === 'Pending' && p.status !== 'Pending'){
-          var emoji = p.status === 'Correct' ? '✅' : '❌';
-          showToast(emoji + ' ' + p.symbol + ' ' + p.signal + ' prediction ' + p.status + ' — new signal in progress', p.status === 'Correct' ? 'success' : 'error');
-        }
-        prevPredStatus[p.id] = p.status;
-      });
-      if(rows.length > 0){
-        histData = rows.map(function(p){
-          var status = p.status || 'Pending';
-          return [
-            formatLocalDate(p.date),
-            p.symbol,
-            p.signal,
-            p.entry_price != null ? p.entry_price : '—',
-            p.exit_price != null ? p.exit_price : '—',
-            status,
-            status
-          ];
-        });
-      }
-      populateHistory();
+      localStorage.setItem('ats_history', JSON.stringify(data));
+      processHistoryData(data);
     })
     .catch(function(){});
   }
   window.loadPredictionHistory = loadPredictionHistory;
+
+  function processHistoryData(data){
+    var rows = data.history || [];
+    rows.forEach(function(p){
+      var prev = prevPredStatus[p.id];
+      if(prev === 'Pending' && p.status !== 'Pending'){
+        var emoji = p.status === 'Correct' ? '✅' : '❌';
+        showToast(emoji + ' ' + p.symbol + ' ' + p.signal + ' prediction ' + p.status + ' — new signal in progress', p.status === 'Correct' ? 'success' : 'error');
+      }
+      prevPredStatus[p.id] = p.status;
+    });
+    if(rows.length > 0){
+      histData = rows.map(function(p){
+        var status = p.status || 'Pending';
+        return [
+          formatLocalDate(p.date),
+          p.symbol,
+          p.signal,
+          p.entry_price != null ? p.entry_price : '—',
+          p.exit_price != null ? p.exit_price : '—',
+          status,
+          status
+        ];
+      });
+    }
+    populateHistory();
+  }
 
   function populateHistory(){
     var tbody = document.getElementById('historyBody');
