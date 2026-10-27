@@ -31,10 +31,10 @@
     <div class="content-inner fade-in" style="padding:16px 24px;width:100%;max-width:none;">
       <div class="section-title" style="margin-bottom:16px;">Trading <span>Bot</span></div>
 
-      <!-- 65% / 35% TWO-COLUMN DESKTOP LAYOUT -->
-      <div class="bot-layout" style="display:grid;grid-template-columns:65% 35%;gap:24px;align-items:start;width:100%;max-width:none;">
+      <!-- EXACT 50/50 TWO-COLUMN SPLIT (CHART ON LEFT HALF, CONTROLS/STATUS/SIGNAL ON RIGHT HALF) -->
+      <div class="bot-layout" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;width:100%;max-width:none;">
 
-        <!-- LEFT COLUMN (65%): Large Market Candlestick Chart, Live Price, Currency Pair Info -->
+        <!-- LEFT HALF: Market Chart Panel -->
         <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;">
           <div class="chart-header">
             <div>
@@ -54,45 +54,42 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN (35%): Market Filter, Timeframe Selector, Bot Status & Latest Signal -->
+        <!-- RIGHT HALF: Market Filters, Bot Status & Latest Signal -->
         <div class="bot-sidebar" style="width:100%;display:flex;flex-direction:column;gap:20px;">
 
-          <!-- Market Filter -->
           <div class="analysis-card" style="width:100%;">
-            <div class="filter-group" style="width:100%;margin-bottom:0;">
-              <div class="filter-label" style="margin-bottom:6px;">Market Filter</div>
-              <select class="filter-select" id="bot-market" onchange="updateBotMarket()" style="width:100%;">
-                <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
-                <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
-                <option>XAU/USD</option><option>BTC/USD</option>
-                <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
-                <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
-              </select>
+            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">tune</span> Market & Timeframe</div>
+            <div style="display:flex;gap:12px;align-items:center;width:100%;flex-wrap:wrap;">
+              <div class="filter-group" style="flex:1;min-width:140px;">
+                <div class="filter-label">Market</div>
+                <select class="filter-select" id="bot-market" onchange="updateBotMarket()" style="width:100%;">
+                  <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
+                  <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
+                  <option>XAU/USD</option><option>BTC/USD</option>
+                  <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
+                  <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
+                </select>
+              </div>
+              <div class="filter-group" style="flex:1;min-width:140px;">
+                <label class="filter-label" for="bot-timeframe">Timeframe</label>
+                <select class="filter-select" id="bot-timeframe" onchange="updateBotTimeframe()" style="width:100%;">
+                  <option value="60">1 minute</option>
+                  <option value="120">2 minutes</option>
+                  <option value="180">3 minutes</option>
+                  <option value="300" selected>5 minutes</option>
+                  <option value="600">10 minutes</option>
+                  <option value="900">15 minutes</option>
+                  <option value="1800">30 minutes</option>
+                  <option value="3600">1 hour</option>
+                  <option value="7200">2 hours</option>
+                  <option value="14400">4 hours</option>
+                  <option value="28800">8 hours</option>
+                  <option value="86400">1 day</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <!-- Timeframe Selector -->
-          <div class="analysis-card" style="width:100%;">
-            <div class="filter-group" style="width:100%;margin-bottom:0;">
-              <label class="filter-label" for="bot-timeframe" style="margin-bottom:6px;">Timeframe Selector</label>
-              <select class="filter-select" id="bot-timeframe" onchange="updateBotTimeframe()" style="width:100%;">
-                <option value="60">1 minute</option>
-                <option value="120">2 minutes</option>
-                <option value="180">3 minutes</option>
-                <option value="300" selected>5 minutes</option>
-                <option value="600">10 minutes</option>
-                <option value="900">15 minutes</option>
-                <option value="1800">30 minutes</option>
-                <option value="3600">1 hour</option>
-                <option value="7200">2 hours</option>
-                <option value="14400">4 hours</option>
-                <option value="28800">8 hours</option>
-                <option value="86400">1 day</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Bot Status and Start/Stop Button -->
           <div class="analysis-card" style="width:100%;">
             <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Bot Status</div>
             <div class="bot-status-row">
@@ -105,7 +102,6 @@
             </button>
           </div>
 
-          <!-- Latest Signal Panel -->
           <div class="analysis-card" id="bot-signal-card" style="width:100%;">
             <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Latest Signal</div>
             <div id="bot-latest-signal" style="font-size:12px;color:var(--text2)">

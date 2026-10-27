@@ -68,7 +68,14 @@ def _issue_email_otp(request, user, purpose: str, scope: str = 'issue') -> bool:
         messages.error(request, 'Too many verification code requests. Please wait before trying again.')
         return False
     otp, raw_code = issue_otp(user, purpose)
-    if not send_otp_email(user, raw_code, purpose=purpose):
+    sent = False
+    try:
+        sent = send_otp_email(user, raw_code, purpose=purpose)
+    except Exception as e:
+        logger.warning(f"Email delivery exception for user {user.email}: {e}")
+        sent = False
+
+    if not sent:
         invalidate_otp(otp)
         messages.error(request, 'Email delivery failed. Please try again later.')
         return False
