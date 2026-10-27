@@ -470,8 +470,8 @@ body{
 .filter-select:focus{border-color:var(--accent)}
 
 .bot-layout{
-  display:grid;grid-template-columns:1fr 300px;
-  gap:18px;align-items:start;
+  display:grid;grid-template-columns:1fr 340px;
+  gap:24px;align-items:start;width:100%;max-width:100%;
 }
 @media(max-width:900px){.bot-layout{grid-template-columns:1fr}}
 

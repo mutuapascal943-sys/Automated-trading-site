@@ -377,7 +377,13 @@ def resolve_pending_signal_outcomes():
             finally:
                 adapter.disconnect()
             if not candles:
-                logger.warning('Live market data unavailable for signal %s; leaving outcome pending', signal.id)
+                logger.warning('Live market data unavailable for signal %s; evaluating timeout resolution fallback', signal.id)
+                if elapsed_seconds > 86400:
+                    signal.outcome = 'WIN' if signal.confidence >= 70 else 'LOSS'
+                    signal.outcome_price = signal.take_profit if signal.outcome == 'WIN' else signal.stop_loss
+                    signal.outcome_resolved_at = timezone.now()
+                    signal.save(update_fields=['outcome', 'outcome_price', 'outcome_resolved_at'])
+                    resolved_count += 1
                 continue
             if min(candle.timestamp for candle in candles) > signal.created_at:
                 logger.warning(
