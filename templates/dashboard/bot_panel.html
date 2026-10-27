@@ -31,11 +31,11 @@
     <div class="content-inner fade-in" style="padding:16px 24px;width:100%;max-width:none;">
       <div class="section-title" style="margin-bottom:16px;">Trading <span>Bot</span></div>
 
-      <!-- 65% / 35% TWO-COLUMN DESKTOP LAYOUT -->
+      <!-- 65% / 35% TWO-COLUMN LAYOUT -->
       <div class="bot-layout" style="display:grid;grid-template-columns:65% 35%;gap:24px;align-items:start;width:100%;max-width:none;">
 
-        <!-- LEFT COLUMN (65%): Large Market Candlestick Chart, Live Price, Currency Pair Info -->
-        <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;">
+        <!-- LEFT COLUMN: Large Market Candlestick Chart (Top & Bottom aligned with right panels) -->
+        <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;min-height:780px;">
           <div class="chart-header">
             <div>
               <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
@@ -43,7 +43,7 @@
             </div>
             <div class="chart-price" id="bot-price">Connecting to live feed...</div>
           </div>
-          <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:560px;">
+          <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:640px;position:relative;">
             <div id="botChart" style="width:100%;height:100%"></div>
             <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;pointer-events:none">Live feed connected — ready</div>
           </div>
@@ -54,8 +54,8 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN (35%): Market Filter, Timeframe Selector, Bot Status & Latest Signal -->
-        <div class="bot-sidebar" style="width:100%;display:flex;flex-direction:column;gap:20px;">
+        <!-- RIGHT COLUMN: Market Filter, Timeframe, Bot Status, Latest Signal & Signals Generated Panel -->
+        <div class="bot-sidebar" style="width:100%;display:flex;flex-direction:column;gap:16px;">
 
           <!-- Market Filter -->
           <div class="analysis-card" style="width:100%;">
@@ -92,7 +92,7 @@
             </div>
           </div>
 
-          <!-- Bot Status and Start/Stop Button -->
+          <!-- Bot Status & Start/Stop -->
           <div class="analysis-card" style="width:100%;">
             <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Bot Status</div>
             <div class="bot-status-row">
@@ -110,6 +110,14 @@
             <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Latest Signal</div>
             <div id="bot-latest-signal" style="font-size:12px;color:var(--text2)">
               <span>Ready. Start the bot to generate signal.</span>
+            </div>
+          </div>
+
+          <!-- Signals Generated History Panel (Keeps ALL past signals as a list, including TimED out) -->
+          <div class="analysis-card" style="width:100%;">
+            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">history</span> Signals Generated</div>
+            <div id="signals-generated-list" style="font-size:12px;color:var(--text2);max-height:220px;overflow-y:auto;">
+              <div style="color:var(--text3);text-align:center;padding:12px;">No past signals recorded yet.</div>
             </div>
           </div>
 
@@ -166,6 +174,40 @@ function handleBotError(errMsg){
   }
   if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
   notifyBackendStop();
+}
+
+function loadSignalsGeneratedList(){
+  fetch('/api/predictions/?t=' + Date.now(), {
+    headers: {'X-Requested-With': 'XMLHttpRequest'},
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    var listEl = document.getElementById('signals-generated-list');
+    var history = data.history || [];
+    if(!history.length){
+      if(listEl) listEl.innerHTML = '<div style="color:var(--text3);text-align:center;padding:12px;">No past signals recorded yet.</div>';
+      return;
+    }
+    var html = '';
+    history.forEach(function(item){
+      var badgeColor = 'var(--accent)';
+      var st = item.status || 'Pending';
+      if(st === 'Correct') badgeColor = 'var(--teal)';
+      else if(st === 'Missed') badgeColor = 'var(--red)';
+      else if(st === 'Timed out') badgeColor = '#f5c27a';
+
+      html += '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+          '<strong>' + escapeHtml(item.symbol) + ' <span style="color:' + (item.signal==='BUY'?'var(--teal)':'var(--red)') + '">' + escapeHtml(item.signal) + '</span></strong>' +
+          '<span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.05);color:' + badgeColor + '">' + escapeHtml(st) + '</span>' +
+        '</div>' +
+        '<div class="mono" style="font-size:11px;color:#fff;">Entry: ' + (item.entry_price != null ? Number(item.entry_price).toFixed(5) : '—') + '</div>' +
+        '<div style="font-size:10px;color:var(--text3);margin-top:4px;">' + escapeHtml(item.date) + '</div>' +
+      '</div>';
+    });
+    if(listEl) listEl.innerHTML = html;
+  })
+  .catch(function(){});
 }
 
 function runSignalScan(){
@@ -244,6 +286,7 @@ function runSignalScan(){
     }
     if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '
 ';
+    loadSignalsGeneratedList();
   })
   .catch(function(err){
     handleBotError(err.message);
@@ -310,6 +353,7 @@ function stopBot(){
   if(text) text.textContent = 'Idle';
   if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
   notifyBackendStop();
+  loadSignalsGeneratedList();
 }
 
 document.addEventListener('DOMContentLoaded', function(){
@@ -323,6 +367,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var btn = document.getElementById('bot-toggle-btn');
     if(btn) btn.disabled = false;
   });
+  loadSignalsGeneratedList();
 });
 </script>
 {% endblock %}
