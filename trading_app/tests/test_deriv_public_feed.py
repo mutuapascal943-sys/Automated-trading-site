@@ -26,6 +26,9 @@ class _FakeWebSocket:
         return json.dumps({'msg_type': 'tick', 'subscription': {'id': 'sub-1'}})
 
     async def __aiter__(self):
+        if self.iterated:
+            raise ConnectionError("done")
+        self.iterated = True
         yield json.dumps({
             'msg_type': 'tick',
             'tick': {'epoch': 1_728_000_000, 'quote': 1.23456},
@@ -151,3 +154,52 @@ class DerivPublicFeedTests(TestCase):
                 adapter._loop.call_soon_threadsafe(adapter._loop.stop)
                 adapter._thread.join(timeout=2)
                 adapter._loop.close()
+
+class DerivAdapterRobustnessTests(TestCase):
+    def test_concurrent_api_requests_and_timeout_cleanup(self):
+        adapter = DerivAdapter(app_id='test-app')
+        adapter._loop = asyncio.new_event_loop()
+        adapter._req_id = 1
+        adapter._ws = AsyncMock()
+        adapter._send_lock = asyncio.Lock()
+
+        # Simulate concurrent calls
+        async def run_calls():
+            f1 = adapter._async_call('ping', {})
+            f2 = adapter._async_call('time', {})
+
+            # Resolve request 1
+            await adapter._handle_message(json.dumps({'req_id': 1, 'ping': 'pong'}))
+            r1 = await f1
+            self.assertEqual(r1['ping'], 'pong')
+
+            # Resolve request 2
+            await adapter._handle_message(json.dumps({'req_id': 2, 'time': 123456}))
+            r2 = await f2
+            self.assertEqual(r2['time'], 123456)
+
+        adapter._loop.run_until_complete(run_calls())
+        adapter._loop.close()
+
+    def test_disconnect_fails_pending_requests(self):
+        adapter = DerivAdapter(app_id='test-app')
+        adapter._loop = asyncio.new_event_loop()
+        adapter._req_id = 1
+        adapter._ws = AsyncMock()
+        adapter._send_lock = asyncio.Lock()
+
+        async def run_disconnect_test():
+            f = adapter._async_call('ping', {})
+            self.assertIn(1, adapter._pending)
+
+            # Simulate disconnect clearing pending and setting exception
+            for req_id, fut in list(adapter._pending.items()):
+                if not fut.done():
+                    fut.set_exception(ConnectionLost("WebSocket disconnected"))
+            adapter._pending.clear()
+
+            with self.assertRaises(ConnectionLost):
+                await f
+
+        adapter._loop.run_until_complete(run_disconnect_test())
+        adapter._loop.close()

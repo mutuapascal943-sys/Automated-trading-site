@@ -83,6 +83,7 @@ class DerivAdapter(BrokerAdapter):
         self._last_epoch: dict[str, int] = {}
         self._last_quote: dict[str, float] = {}
         self._lock = threading.Lock()
+        self._send_lock: asyncio.Lock | None = None
 
     def connect(self, credentials: dict[str, str]) -> None:
         self._running = True
@@ -270,6 +271,7 @@ class DerivAdapter(BrokerAdapter):
                 async with websockets.connect(self._ws_url, ping_interval=30, ping_timeout=10) as ws:
                     self._ws = ws
                     self._connected = True
+                    self._send_lock = asyncio.Lock()
                     attempt = 0
 
                     with self._lock:
@@ -287,7 +289,16 @@ class DerivAdapter(BrokerAdapter):
                             logger.exception("Error handling message")
             except Exception as e:
                 self._connected = False
+                self._send_lock = None
                 logger.warning("WebSocket disconnected: %s", e)
+                # Fail all pending futures on disconnect
+                for req_id, fut in list(self._pending.items()):
+                    if not fut.done():
+                        try:
+                            fut.set_exception(ConnectionLost("WebSocket disconnected"))
+                        except Exception:
+                            pass
+                self._pending.clear()
                 if self._running:
                     delay = min(1 * (2 ** attempt), 60)
                     attempt += 1
@@ -307,7 +318,7 @@ class DerivAdapter(BrokerAdapter):
         return future
 
     async def _async_call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        if not self._ws:
+        if not self._ws or not self._send_lock:
             raise ConnectionLost("WebSocket not connected")
 
         req_id = self._req_id
@@ -316,9 +327,11 @@ class DerivAdapter(BrokerAdapter):
         logger.debug("Deriv request req_id=%s method=%s params=%s", req_id, method, params)
 
         future = self._make_future()
+        future._req_id = req_id
         self._pending[req_id] = future
 
-        await self._ws.send(json.dumps(payload))
+        async with self._send_lock:
+            await self._ws.send(json.dumps(payload))
         return await future
 
     def _make_future(self) -> asyncio.Future:
@@ -328,6 +341,14 @@ class DerivAdapter(BrokerAdapter):
         try:
             return future.result(timeout=timeout)
         except Exception as e:
+            req_id = getattr(future, "_req_id", None)
+            if req_id is not None:
+                self._pending.pop(req_id, None)
+            if not future.done():
+                try:
+                    future.cancel()
+                except Exception:
+                    pass
             raise ConnectionLost(f"Request failed: {e}") from e
 
     async def _handle_message(self, raw: str) -> None:
@@ -341,7 +362,9 @@ class DerivAdapter(BrokerAdapter):
             exc_type = ERROR_MAP.get(error.get("code", ""), OrderRejected)
             exc = exc_type(error.get("message", "Unknown error"))
             if req_id is not None and req_id in self._pending:
-                self._pending.pop(req_id).set_exception(exc)
+                fut = self._pending.pop(req_id)
+                if not fut.done():
+                    fut.set_exception(exc)
             return
 
         if msg_type == "tick":
@@ -385,7 +408,9 @@ class DerivAdapter(BrokerAdapter):
             self._last_pong = time.time()
 
         if req_id is not None and req_id in self._pending:
-            self._pending.pop(req_id).set_result(data)
+            fut = self._pending.pop(req_id)
+            if not fut.done():
+                fut.set_result(data)
 
     @staticmethod
     def _backoff(attempt: int = 0) -> float:
