@@ -1198,6 +1198,27 @@
       if (priceEl) priceEl.textContent = 'Live market data unavailable';
       return;
     }
+
+    // Instantly update current market level (price), bid, ask, and spread on every valid tick
+    var p = Number(tick.price);
+    if (Number.isFinite(p)) {
+      var b = Number(tick.bid || p * 0.9999);
+      var a = Number(tick.ask || p * 1.0001);
+      var pStr = p > 100 ? p.toFixed(2) : p.toFixed(5);
+      var bStr = b > 100 ? b.toFixed(2) : b.toFixed(5);
+      var aStr = a > 100 ? a.toFixed(2) : a.toFixed(5);
+      var spreadStr = Math.abs(a - b).toFixed(p > 100 ? 2 : 4);
+
+      var priceEl = document.getElementById('bot-price');
+      if (priceEl) priceEl.textContent = pStr;
+      var bidEl = document.getElementById('bot-bid');
+      if (bidEl) bidEl.textContent = bStr;
+      var askEl = document.getElementById('bot-ask');
+      if (askEl) askEl.textContent = aStr;
+      var spreadEl = document.getElementById('bot-spread');
+      if (spreadEl) spreadEl.textContent = spreadStr;
+    }
+
     var statusEl = document.getElementById('chart-data-status');
     if (statusEl) statusEl.textContent = '';
     if (!candleBuffer[pair]) return;

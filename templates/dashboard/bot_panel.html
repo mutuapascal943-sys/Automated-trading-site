@@ -36,12 +36,19 @@
 
         <!-- LEFT COLUMN: Large Market Candlestick Chart (Top & Bottom aligned with right panels) -->
         <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;min-height:780px;">
-          <div class="chart-header">
+          <div class="chart-header" style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
               <div style="font-size:12px;color:var(--text3)" class="mono" id="bot-mode-label">DIRECT LIVE FEED</div>
             </div>
-            <div class="chart-price" id="bot-price">Connecting to live feed...</div>
+            <div style="text-align:right;">
+              <div class="chart-price" id="bot-price" style="font-size:18px;font-weight:600;">--</div>
+              <div style="font-size:11px;color:var(--text3);display:flex;gap:10px;margin-top:2px;">
+                <span>Bid: <strong id="bot-bid" style="color:var(--teal)">--</strong></span>
+                <span>Ask: <strong id="bot-ask" style="color:var(--accent)">--</strong></span>
+                <span>Spread: <strong id="bot-spread">--</strong></span>
+              </div>
+            </div>
           </div>
           <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:640px;position:relative;">
             <div id="botChart" style="width:100%;height:100%"></div>
