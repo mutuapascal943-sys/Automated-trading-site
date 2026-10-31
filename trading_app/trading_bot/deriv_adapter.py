@@ -318,8 +318,10 @@ class DerivAdapter(BrokerAdapter):
         return future
 
     async def _async_call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        if not self._ws or not self._send_lock:
+        if not self._ws:
             raise ConnectionLost("WebSocket not connected")
+        if self._send_lock is None:
+            self._send_lock = asyncio.Lock()
 
         req_id = self._req_id
         self._req_id += 1
@@ -372,6 +374,17 @@ class DerivAdapter(BrokerAdapter):
             symbol = tick_data.get("symbol", "")
             epoch = int(tick_data.get("epoch", 0))
             quote_val = tick_data.get("quote") if tick_data.get("quote") is not None else (tick_data.get("bid") or 0)
+
+            # Resolve pending subscription future if this tick message is also the acknowledgement
+            if req_id is not None and req_id in self._pending:
+                fut = self._pending.pop(req_id)
+                if not fut.done():
+                    sub_id = data.get("subscription", {}).get("id")
+                    if sub_id and symbol:
+                        with self._lock:
+                            self._subscription_ids[symbol] = sub_id
+                    fut.set_result(data)
+
             try:
                 numeric_quote = float(quote_val)
             except (TypeError, ValueError):

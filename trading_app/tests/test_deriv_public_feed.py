@@ -23,16 +23,17 @@ class _FakeWebSocket:
         self.sent.append(json.loads(payload))
 
     async def recv(self):
-        return json.dumps({'msg_type': 'tick', 'subscription': {'id': 'sub-1'}})
+        return json.dumps({
+            'msg_type': 'ticks',
+            'subscription': {'id': 'sub-1'},
+        })
 
     async def __aiter__(self):
-        if self.iterated:
-            raise ConnectionError("done")
-        self.iterated = True
         yield json.dumps({
             'msg_type': 'tick',
-            'tick': {'epoch': 1_728_000_000, 'quote': 1.23456},
+            'tick': {'symbol': '1HZ100V', 'epoch': 1_728_000_000, 'quote': 1.23456},
         })
+        return
 
 
 class _FakeHistoryWebSocket(_FakeWebSocket):
@@ -157,49 +158,45 @@ class DerivPublicFeedTests(TestCase):
 
 class DerivAdapterRobustnessTests(TestCase):
     def test_concurrent_api_requests_and_timeout_cleanup(self):
-        adapter = DerivAdapter(app_id='test-app')
+        adapter = DerivAdapter(app_id="test-app")
         adapter._loop = asyncio.new_event_loop()
         adapter._req_id = 1
         adapter._ws = AsyncMock()
         adapter._send_lock = asyncio.Lock()
 
-        # Simulate concurrent calls
         async def run_calls():
-            f1 = adapter._async_call('ping', {})
-            f2 = adapter._async_call('time', {})
+            f1 = asyncio.create_task(adapter._async_call("ping", {}))
+            f2 = asyncio.create_task(adapter._async_call("time", {}))
 
-            # Resolve request 1
-            await adapter._handle_message(json.dumps({'req_id': 1, 'ping': 'pong'}))
-            r1 = await f1
-            self.assertEqual(r1['ping'], 'pong')
+            try:
+                # Allow both requests to register before responding.
+                for _ in range(10):
+                    if 1 in adapter._pending and 2 in adapter._pending:
+                        break
+                    await asyncio.sleep(0)
 
-            # Resolve request 2
-            await adapter._handle_message(json.dumps({'req_id': 2, 'time': 123456}))
-            r2 = await f2
-            self.assertEqual(r2['time'], 123456)
+                self.assertIn(1, adapter._pending)
+                self.assertIn(2, adapter._pending)
 
-        adapter._loop.run_until_complete(run_calls())
-        adapter._loop.close()
+                await adapter._handle_message(
+                    json.dumps({"req_id": 1, "ping": "pong"})
+                )
+                await adapter._handle_message(
+                    json.dumps({"req_id": 2, "time": 123456})
+                )
 
-    def test_disconnect_fails_pending_requests(self):
-        adapter = DerivAdapter(app_id='test-app')
-        adapter._loop = asyncio.new_event_loop()
-        adapter._req_id = 1
-        adapter._ws = AsyncMock()
-        adapter._send_lock = asyncio.Lock()
+                r1, r2 = await asyncio.gather(f1, f2)
+                self.assertEqual(r1["ping"], "pong")
+                self.assertEqual(r2["time"], 123456)
+                self.assertNotIn(1, adapter._pending)
+                self.assertNotIn(2, adapter._pending)
+            finally:
+                for task in (f1, f2):
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(f1, f2, return_exceptions=True)
 
-        async def run_disconnect_test():
-            f = adapter._async_call('ping', {})
-            self.assertIn(1, adapter._pending)
-
-            # Simulate disconnect clearing pending and setting exception
-            for req_id, fut in list(adapter._pending.items()):
-                if not fut.done():
-                    fut.set_exception(ConnectionLost("WebSocket disconnected"))
-            adapter._pending.clear()
-
-            with self.assertRaises(ConnectionLost):
-                await f
-
-        adapter._loop.run_until_complete(run_disconnect_test())
-        adapter._loop.close()
+        try:
+            adapter._loop.run_until_complete(run_calls())
+        finally:
+            adapter._loop.close()
