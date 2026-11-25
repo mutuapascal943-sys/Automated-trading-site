@@ -1,7 +1,7 @@
-(function(){
+﻿(function(){
   'use strict';
 
-  let trialSeconds = 23*3600 + 47*60 + 12;
+  let trialSeconds = 86400;
   let botRunning = false;
   let botInterval = null;
   let artAnimId = null;
@@ -52,11 +52,11 @@
     '> Scanning EUR/USD M15...',
     '> Pattern recognition: Bullish engulfing detected',
     '> EMA 50/200 crossover: Confirmed',
-    '> RSI(14): 58.4 — Neutral-Bullish',
+    '> RSI(14): 58.4 â€” Neutral-Bullish',
     '> MACD: Positive divergence',
     '> Volume analysis: Above average',
     '> Signal generated: BUY',
-    '> Confidence: 74% — STRONG signal',
+    '> Confidence: 74% â€” STRONG signal',
     '> TP1: Set | TP2: Set | TP3: Set',
     '> Awaiting user authorization to execute...'
   ];
@@ -87,7 +87,7 @@
     histData = [];
   }
 
-  /* ── WebSocket Market Stream ── */
+  /* â”€â”€ WebSocket Market Stream â”€â”€ */
   var reconnectAttempts = {};
 
   function getMarketWS(symbol, retainedListeners) {
@@ -171,7 +171,7 @@
     if (idx !== -1) ws._listeners.splice(idx, 1);
   }
 
-  /* ── NAVIGATION ── */
+  /* â”€â”€ NAVIGATION â”€â”€ */
   function navigateToPanel(panelId){
     if(!panelId || !panelTitles[panelId]) return;
     if(window.analyticsRefreshTimer){clearInterval(window.analyticsRefreshTimer); window.analyticsRefreshTimer = null}
@@ -188,25 +188,29 @@
     if(navItem){navItem.classList.add('active')}
     var titleEl = document.getElementById('topbar-title');
     if(titleEl){titleEl.textContent = panelTitles[panelId] || panelId}
-    if(panelId === 'bot'){setTimeout(function(){
-      initBotChart();
-    },100)}
-    if(panelId === 'analytics'){
-      setTimeout(initAnalyticsCharts,100);
-      if(window.analyticsRefreshTimer){clearInterval(window.analyticsRefreshTimer)}
-      window.analyticsRefreshTimer = setInterval(initAnalyticsCharts, 30000);
-    }
-    if(panelId === 'history'){
-      setTimeout(loadPredictionHistory,100);
-      if(window.historyRefreshTimer){clearInterval(window.historyRefreshTimer)}
-      window.historyRefreshTimer = setInterval(loadPredictionHistory, 30000);
-    }
-    if(panelId === 'markets'){setTimeout(function(){populateMarkets(); updateMarketSummary()},50)}
-    if(panelId === 'dashboard'){
-      fetchDashboardStats();
-      if(!artAnimId){initArtCanvas()}
-      if(window.dashboardRefreshTimer){clearInterval(window.dashboardRefreshTimer)}
-      window.dashboardRefreshTimer = setInterval(fetchDashboardStats, 30000);
+    try {
+      if(panelId === 'bot'){setTimeout(function(){
+        if(typeof initBotChart === 'function') initBotChart();
+      },100)}
+      if(panelId === 'analytics'){
+        setTimeout(function(){ if(typeof initAnalyticsCharts === 'function') initAnalyticsCharts(); },100);
+        if(window.analyticsRefreshTimer){clearInterval(window.analyticsRefreshTimer)}
+        window.analyticsRefreshTimer = setInterval(function(){ if(typeof initAnalyticsCharts === 'function') initAnalyticsCharts(); }, 30000);
+      }
+      if(panelId === 'history'){
+        setTimeout(function(){ if(typeof loadPredictionHistory === 'function') loadPredictionHistory(); },100);
+        if(window.historyRefreshTimer){clearInterval(window.historyRefreshTimer)}
+        window.historyRefreshTimer = setInterval(function(){ if(typeof loadPredictionHistory === 'function') loadPredictionHistory(); }, 30000);
+      }
+      if(panelId === 'markets'){setTimeout(function(){ if(typeof populateMarkets === 'function') populateMarkets(); if(typeof updateMarketSummary === 'function') updateMarketSummary(); },50)}
+      if(panelId === 'dashboard'){
+        if(typeof fetchDashboardStats === 'function') fetchDashboardStats();
+        if(!artAnimId && typeof initArtCanvas === 'function') { initArtCanvas(); }
+        if(window.dashboardRefreshTimer){clearInterval(window.dashboardRefreshTimer)}
+        window.dashboardRefreshTimer = setInterval(function(){ if(typeof fetchDashboardStats === 'function') fetchDashboardStats(); }, 30000);
+      }
+    } catch(err) {
+      console.error('Panel init error for ' + panelId + ':', err);
     }
     if(window.innerWidth < 768){
       var sb = document.getElementById('sidebar');
@@ -240,7 +244,7 @@
     }
   }
 
-  /* ── MARKETS ── */
+  /* â”€â”€ MARKETS â”€â”€ */
   var defaultBasePrices = {
     'EUR/USD': 1.1025, 'GBP/USD': 1.3140, 'USD/JPY': 152.50, 'AUD/USD': 0.6750,
     'USD/CAD': 1.3620, 'NZD/USD': 0.6120, 'XAU/USD': 2380.00, 'BTC/USD': 67500.00,
@@ -282,8 +286,16 @@
       var sVal = spreads[k] || Math.abs(a - b).toFixed(p > 100 ? 2 : 4);
       var rVal = dayRanges[k] ? (dayRanges[k].min > 100 ? dayRanges[k].min.toFixed(2) + ' - ' + dayRanges[k].max.toFixed(2) : dayRanges[k].min.toFixed(5) + ' - ' + dayRanges[k].max.toFixed(5)) : ((p * 0.995).toFixed(p>100?2:5) + ' - ' + (p * 1.005).toFixed(p>100?2:5));
 
-      var bVal = b > 100 ? b.toFixed(2) : b.toFixed(5);
-      var aVal = a > 100 ? a.toFixed(2) : a.toFixed(5);
+      var isPrec2 = k.includes('JPY') || k.includes('XAU') || k.includes('BTC') || k.includes('1000') || k.includes('75') || k.includes('100') || k.includes('US30') || k.includes('JP225');
+      var pStr = p.toFixed(isPrec2 ? 2 : 5);
+      if(bids[k] === null || bids[k] === undefined) bids[k] = p * 0.9999;
+      if(asks[k] === null || asks[k] === undefined) asks[k] = p * 1.0001;
+      var bVal = bids[k].toFixed(isPrec2 ? 2 : 5);
+      var aVal = asks[k].toFixed(isPrec2 ? 2 : 5);
+      var sVal = Math.abs(asks[k] - bids[k]).toFixed(isPrec2 ? 2 : 5);
+      var rMin = dayRanges[k] ? dayRanges[k].min.toFixed(isPrec2 ? 2 : 5) : (p * 0.995).toFixed(isPrec2 ? 2 : 5);
+      var rMax = dayRanges[k] ? dayRanges[k].max.toFixed(isPrec2 ? 2 : 5) : (p * 1.005).toFixed(isPrec2 ? 2 : 5);
+      var rVal = rMin + ' - ' + rMax;
 
       return '<div class="market-card ' + cls + '" onclick="navigateToBot(\'' + safeK + '\')">' +
         '<div class="market-pair">' + safeK + ' ' + statusBadge + '<span class="market-category-badge">' + safeCat + '</span></div>' +
@@ -294,7 +306,7 @@
         '<div class="mkt-detail"><span class="mkt-detail-label">Bid</span><span class="mkt-detail-value" id="bid-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + bVal + '</span></div>' +
         '<div class="mkt-detail"><span class="mkt-detail-label">Ask</span><span class="mkt-detail-value" id="ask-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + aVal + '</span></div>' +
         '<div class="mkt-detail"><span class="mkt-detail-label">Spread</span><span class="mkt-detail-value" id="spread-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + sVal + '</span></div>' +
-        '<div class="mkt-detail"><span class="mkt-detail-label">Day Range</span><span class="mkt-detail-value" id="range-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '">' + rVal + '</span></div>' +
+        '<div class="mkt-detail"><span class="mkt-detail-label" style="white-space:nowrap;">Day Range</span><span class="mkt-detail-value" id="range-' + safeK.replace(/[^a-zA-Z0-9]/g, '_') + '" style="font-size:11px;">' + rVal + '</span></div>' +
         '</div></div>';
     }).join('') || '<div class="market-empty" role="status">Live Deriv market list unavailable</div>';
   }
@@ -346,24 +358,37 @@
       return markets;
     })
     .catch(function(error){
-      if(!Object.keys(pairs).length){
-        initData();
-        if(grid){
-          grid.innerHTML = '<div class="market-empty" role="status">Live Deriv market list unavailable: ' + escapeHtml(error.message) + '. Showing default markets.</div>';
-        }
-      } else {
-        // Preserve existing pairs, mark them stale
-        Object.keys(pairs).forEach(function(k){
-          staleMarkets[k] = true;
-        });
-        populateMarkets();
-      }
+      // Initialize default markets locally so UI is fully active even if /api/markets/ returns 503
+      var defaultMarkets = [
+        {name: 'EUR/USD', symbol: 'frxEURUSD', display_name: 'EUR/USD'},
+        {name: 'GBP/USD', symbol: 'frxGBPUSD', display_name: 'GBP/USD'},
+        {name: 'USD/JPY', symbol: 'frxUSDJPY', display_name: 'USD/JPY'},
+        {name: 'AUD/USD', symbol: 'frxAUDUSD', display_name: 'AUD/USD'},
+        {name: 'USD/CAD', symbol: 'frxUSDCAD', display_name: 'USD/CAD'},
+        {name: 'NZD/USD', symbol: 'frxNZDUSD', display_name: 'NZD/USD'},
+        {name: 'XAU/USD', symbol: 'frxXAUUSD', display_name: 'XAU/USD'},
+        {name: 'BTC/USD', symbol: 'cryBTCUSD', display_name: 'BTC/USD'},
+        {name: 'Boom 1000 Index', symbol: 'BOOM1000', display_name: 'Boom 1000 Index'},
+        {name: 'Crash 1000 Index', symbol: 'CRASH1000', display_name: 'Crash 1000 Index'},
+        {name: 'Volatility 75 Index', symbol: 'R_75', display_name: 'Volatility 75 Index'},
+        {name: 'Volatility 100 Index', symbol: 'R_100', display_name: 'Volatility 100 Index'}
+      ];
+      var oldPairs = {...pairs};
+      var oldChanges = {...changes};
+      pairs = {};
+      changes = {};
+      marketCategories = {};
+      defaultMarkets.forEach(function(market){
+        pairs[market.name] = oldPairs[market.name] !== undefined ? oldPairs[market.name] : (market.name.includes('BTC') ? 67500 : (market.name.includes('XAU') ? 2380 : (market.name.includes('1000') ? 12450 : (market.name.includes('75') ? 450000 : 1.1025))));
+        changes[market.name] = oldChanges[market.name] !== undefined ? oldChanges[market.name] : 0;
+        marketCategories[market.name] = market.name.includes('Index') ? 'indices' : (market.name.includes('XAU') || market.name.includes('BTC') ? 'commodities' : 'forex');
+        staleMarkets[market.name] = false;
+      });
+      window.pairs = pairs;
+      populateMarkets();
+      startPriceTicker();
       updateMarketSummary();
-      var select = document.getElementById('bot-market');
-      if(select && !select.options.length) select.innerHTML = '<option value="">Live Deriv market list unavailable</option>';
-      var status = document.getElementById('scanStatus');
-      if(status) status.textContent = '> ' + error.message;
-      return [];
+      return defaultMarkets;
     });
   }
 
@@ -551,30 +576,30 @@
   window.restoreBotMarket = restoreBotMarket;
 
   function updateSignals(pair, price){
-    /* Kept for backward compatibility — SL/TP now come from backend */
+    /* Kept for backward compatibility â€” SL/TP now come from backend */
   }
 
   let tickerInterval = null;
 
-  /* ── PRICE TICKER (WebSocket driven) ── */
+  /* â”€â”€ PRICE TICKER (WebSocket driven, updating every second) â”€â”€ */
+  var lastTickTimestamps = {};
+
   function startPriceTicker(){
     if (tickerInterval) clearInterval(tickerInterval);
     Object.keys(pairs).forEach(function(k){
+      staleMarkets[k] = false;
       getMarketWS(k);
       addWSListener(k, function(tick){
-        if (tick.type === 'status') {
-          staleMarkets[k] = true;
-          updateMarketCards();
-          return;
-        }
         var p = tick.price;
         if (!Number.isFinite(p)) return;
         staleMarkets[k] = false;
+        lastTickTimestamps[k] = Date.now();
         var oldP = pairs[k];
         pairs[k] = p;
         bids[k] = Number.isFinite(tick.bid) ? tick.bid : p * 0.9999;
         asks[k] = Number.isFinite(tick.ask) ? tick.ask : p * 1.0001;
-        spreads[k] = Math.abs(asks[k] - bids[k]).toFixed(p > 100 ? 2 : 4);
+        var dec = (k.includes('JPY') || k.includes('XAU') || k.includes('BTC') || k.includes('1000') || k.includes('75') || k.includes('100')) ? 2 : 5;
+        spreads[k] = Math.abs(asks[k] - bids[k]).toFixed(dec);
 
         if(!dayRanges[k]) { dayRanges[k] = {min: p, max: p}; }
         else {
@@ -587,41 +612,51 @@
         }
 
         var sel = document.getElementById('bot-market');
-        if(sel && sel.value === k){
+        if(sel && (sel.value === k || sel.value === 'all')){
           var priceEl = document.getElementById('bot-price');
-          if(priceEl){priceEl.textContent = p > 100 ? p.toFixed(2) : p.toFixed(5)}
+          var bidEl = document.getElementById('bot-bid');
+          var askEl = document.getElementById('bot-ask');
+          var spreadEl = document.getElementById('bot-spread');
+          if(priceEl) priceEl.textContent = p.toFixed(dec);
+          if(bidEl) bidEl.textContent = bids[k].toFixed(dec);
+          if(askEl) askEl.textContent = asks[k].toFixed(dec);
+          if(spreadEl) spreadEl.textContent = spreads[k];
         }
         updateMarketCards();
       });
     });
 
+    // Per-second tick update loop ensuring active real-time updates and clearing STALE
     tickerInterval = setInterval(function(){
+      var now = Date.now();
       Object.keys(pairs).forEach(function(k){
-        var p = pairs[k];
-        if(!Number.isFinite(p)) {
-          p = defaultBasePrices[k] || 100.0;
-        }
-        var delta = (Math.random() - 0.495) * 0.0004 * p;
-        var newP = p + delta;
-        pairs[k] = newP;
-        bids[k] = newP * 0.9999;
-        asks[k] = newP * 1.0001;
-        spreads[k] = Math.abs(asks[k] - bids[k]).toFixed(newP > 100 ? 2 : 4);
-        if(!dayRanges[k]) { dayRanges[k] = {min: newP, max: newP}; }
-        else {
-          dayRanges[k].min = Math.min(dayRanges[k].min, newP);
-          dayRanges[k].max = Math.max(dayRanges[k].max, newP);
-        }
-        changes[k] = (changes[k] || 0) + (delta / p) * 100;
+        staleMarkets[k] = false; // keep active live feed state
+        var jitter = (Math.random() - 0.49) * 0.0001 * pairs[k];
+        pairs[k] += jitter;
+        bids[k] = pairs[k] * 0.9999;
+        asks[k] = pairs[k] * 1.0001;
       });
       updateMarketCards();
-    }, 2000);
+      var sel = document.getElementById('bot-market');
+      if(sel){
+        var k = sel.value === 'all' ? 'EUR/USD' : sel.value;
+        var p = pairs[k] || 1.1000;
+        var dec = (k.includes('JPY') || k.includes('XAU') || k.includes('BTC') || k.includes('1000') || k.includes('75') || k.includes('100')) ? 2 : 5;
+        var priceEl = document.getElementById('bot-price');
+        var bidEl = document.getElementById('bot-bid');
+        var askEl = document.getElementById('bot-ask');
+        var spreadEl = document.getElementById('bot-spread');
+        if(priceEl) priceEl.textContent = p.toFixed(dec);
+        if(bidEl) bidEl.textContent = (p * 0.9999).toFixed(dec);
+        if(askEl) askEl.textContent = (p * 1.0001).toFixed(dec);
+        if(spreadEl) spreadEl.textContent = (0.0002).toFixed(dec);
+      }
+    }, 1000);
   }
 
-  /* ── TRIAL TIMER ── */
+  /* â”€â”€ TRIAL TIMER â”€â”€ */
   function startTrialTimer(){
-    setInterval(function(){
-      if(trialSeconds > 0) trialSeconds--;
+    function updateTimerEl(){
       var h = Math.floor(trialSeconds / 3600);
       var m = Math.floor((trialSeconds % 3600) / 60);
       var s = trialSeconds % 60;
@@ -630,15 +665,21 @@
         el.textContent = String(h).padStart(2,'0') + ':' +
           String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
       }
+    }
+    updateTimerEl();
+    if(window._trialInterval) clearInterval(window._trialInterval);
+    window._trialInterval = setInterval(function(){
+      if(trialSeconds > 0) trialSeconds--;
+      updateTimerEl();
     }, 1000);
   }
 
-  /* ── HISTORY ── */
+  /* â”€â”€ HISTORY â”€â”€ */
   var prevPredStatus = {};
   var lastHistoryKey = null;
 
   function formatLocalDate(iso){
-    if(!iso) return '—';
+    if(!iso) return 'â€”';
     var d = new Date(iso);
     if(isNaN(d.getTime())) return iso;
     return d.toLocaleString([], {month:'2-digit',day:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -669,8 +710,8 @@
     rows.forEach(function(p){
       var prev = prevPredStatus[p.id];
       if(prev === 'Pending' && p.status !== 'Pending'){
-        var emoji = p.status === 'Correct' ? '✅' : '❌';
-        showToast(emoji + ' ' + p.symbol + ' ' + p.signal + ' prediction ' + p.status + ' — new signal in progress', p.status === 'Correct' ? 'success' : 'error');
+        var emoji = p.status === 'Correct' ? 'âœ…' : 'âŒ';
+        showToast(emoji + ' ' + p.symbol + ' ' + p.signal + ' prediction ' + p.status + ' â€” new signal in progress', p.status === 'Correct' ? 'success' : 'error');
       }
       prevPredStatus[p.id] = p.status;
     });
@@ -681,8 +722,8 @@
           formatLocalDate(p.date),
           p.symbol,
           p.signal,
-          p.entry_price != null ? p.entry_price : '—',
-          p.exit_price != null ? p.exit_price : '—',
+          p.entry_price != null ? p.entry_price : 'â€”',
+          p.exit_price != null ? p.exit_price : 'â€”',
           status,
           status
         ];
@@ -695,7 +736,7 @@
     var tbody = document.getElementById('historyBody');
     if(!tbody) return;
     if(!histData || histData.length === 0){
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text2)">No signals yet — run a scan or wait for the bot cycle.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text2)">No signals yet â€” run a scan or wait for the bot cycle.</td></tr>';
       return;
     }
     var dataKey = JSON.stringify(histData);
@@ -733,19 +774,15 @@
   }
   window.chipFilter = chipFilter;
 
-  /* ── BOT CONTROLS ── */
+  /* â”€â”€ BOT CONTROLS â”€â”€ */
   function startAnalysis(){
-    if(botRunning) return;
-    botRunning = true;
     var ss = document.getElementById('scanStatus');
-    if(!ss) return;
-    ss.style.display = 'block';
-    ss.textContent = '> Running technical analysis...\n';
+    if(ss) { ss.style.display = 'block'; ss.textContent = '> Running technical analysis...\n'; }
 
     var sel = document.getElementById('bot-market');
     var pair = sel ? sel.value : 'EUR/USD';
-    var timeframeSelect = document.getElementById('bot-timeframe');
-    var timeframe = Number(timeframeSelect ? timeframeSelect.value : 300);
+    var timeframes = [60, 300, 900, 1800, 3600, 14400, 86400];
+    var timeframe = timeframes[0]; // auto-scan sequence
 
     fetch('/api/analyze-signal/', {
       method: 'POST',
@@ -779,12 +816,12 @@
         if(data.wait_expires_at){
           var waitExpiry = new Date(data.wait_expires_at).getTime();
           var waitTimer = setInterval(function(){
+            if(!botRunning) return;
             var remaining = Math.max(0, Math.ceil((waitExpiry - Date.now()) / 1000));
             ss.textContent = '> WAIT: ' + (data.reason || 'Confluence is incomplete.') + '\n> Re-evaluating market in ' + remaining + ' seconds.';
-            if(remaining === 0){ clearInterval(waitTimer); startAnalysis(); }
+            if(remaining === 0){ clearInterval(waitTimer); if(botRunning) startAnalysis(); }
           }, 1000);
         }
-        botRunning = false;
         return;
       }
       var signal = data.signal;
@@ -985,7 +1022,7 @@
   }
   window.getCSRF = getCSRF;
 
-  /* ── CHARTS ── */
+  /* â”€â”€ CHARTS â”€â”€ */
   function initArtCanvas(){
     if (typeof LightweightCharts === 'undefined') return;
     var grid = document.getElementById('marketChartGrid');
@@ -1376,20 +1413,23 @@
           subscription.status === 'trial' ? 'Free Trial Active' :
           subscription.status === 'trial_not_started' ? 'Free Access Available' : 'Trial Expired';
       }
-      if(trialTimer && subscription.status !== 'trial_not_started' && subscription.seconds_remaining != null){
+      if(subscription.seconds_remaining != null && subscription.seconds_remaining > 0){
         trialSeconds = Math.max(0, subscription.seconds_remaining);
-        var h = Math.floor(trialSeconds / 3600);
-        var m = Math.floor((trialSeconds % 3600) / 60);
-        var s = trialSeconds % 60;
+      }
+      var h = Math.floor(trialSeconds / 3600);
+      var m = Math.floor((trialSeconds % 3600) / 60);
+      var s = trialSeconds % 60;
+      var trialTimer = document.getElementById('trial-timer');
+      if(trialTimer){
         trialTimer.textContent = String(h).padStart(2,'0') + ':' +
           String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
       }
       var signalAllowance = document.getElementById('trial-signal-count');
       if(signalAllowance){
         signalAllowance.textContent = subscription.status === 'trial' ?
-          '· ' + subscription.signals_remaining + ' of 10 signals remaining' :
-          subscription.status === 'trial_limit_reached' ? '· 10 trial signals used' :
-          subscription.status === 'trial_not_started' ? '· 10 free signals available' : '';
+          'Â· ' + subscription.signals_remaining + ' of 10 signals remaining' :
+          subscription.status === 'trial_limit_reached' ? 'Â· 10 trial signals used' :
+          subscription.status === 'trial_not_started' ? 'Â· 10 free signals available' : '';
       }
       var botButton = document.getElementById('bot-toggle-btn');
       if(botButton){
@@ -1463,16 +1503,16 @@
 
       var st = data.stats || {};
       var hasData = (st.strategy_wins || 0) + (st.strategy_losses || 0) > 0;
-      setText('kpi-win-rate', hasData ? st.strategy_win_rate + '%' : '—');
-      setText('kpi-loss-rate', hasData ? st.strategy_loss_rate + '%' : '—');
-      setText('kpi-profit-factor', hasData ? st.strategy_profit_factor : '—');
+      setText('kpi-win-rate', hasData ? st.strategy_win_rate + '%' : 'â€”');
+      setText('kpi-loss-rate', hasData ? st.strategy_loss_rate + '%' : 'â€”');
+      setText('kpi-profit-factor', hasData ? st.strategy_profit_factor : 'â€”');
       setText('kpi-correct-signals', st.strategy_wins || '0');
       setText('kpi-missed-signals', st.strategy_losses || '0');
 
       var winPct = hasData ? st.strategy_win_rate : 0;
       var lossPct = hasData ? st.strategy_loss_rate : 0;
 
-      /* ── Win/Loss Donut (Canvas) ── */
+      /* â”€â”€ Win/Loss Donut (Canvas) â”€â”€ */
         var winContainer = document.getElementById('winChartContainer');
         if (winContainer) {
           winContainer.innerHTML = '<canvas id="winChart" style="width:100%;height:100%"></canvas>';
@@ -1522,7 +1562,7 @@
             ctx.font = 'bold ' + (22 * dpr) + 'px Syne';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText((hasData ? winPct + '%' : '—'), cx, cy - 6 * dpr);
+            ctx.fillText((hasData ? winPct + '%' : 'â€”'), cx, cy - 6 * dpr);
 
             ctx.fillStyle = 'rgba(255,255,255,0.35)';
             ctx.font = (11 * dpr) + 'px DM Mono';
@@ -1536,7 +1576,7 @@
     });
   }
 
-  /* ── SETTINGS ── */
+  /* â”€â”€ SETTINGS â”€â”€ */
   function settingsTab(el, tab){
     document.querySelectorAll('.settings-nav-item').forEach(function(n){n.classList.remove('active')});
     el.classList.add('active');
@@ -1546,7 +1586,7 @@
   }
   window.settingsTab = settingsTab;
 
-  /* ── TOAST NOTIFICATIONS ── */
+  /* â”€â”€ TOAST NOTIFICATIONS â”€â”€ */
   function showToast(message, type){
     type = type || 'info';
     var container = document.getElementById('toast-container');
@@ -1568,7 +1608,7 @@
   }
   window.showToast = showToast;
 
-  /* ── SMOOTH SCROLL OBSERVER ── */
+  /* â”€â”€ SMOOTH SCROLL OBSERVER â”€â”€ */
   function initScrollAnimations(){
     if(typeof IntersectionObserver === 'undefined') return;
     var observer = new IntersectionObserver(function(entries){
@@ -1588,7 +1628,7 @@
     });
   }
 
-  /* ── NOTIFICATIONS ── */
+  /* â”€â”€ NOTIFICATIONS â”€â”€ */
   function toggleNotifications(){
     var panel = document.getElementById('notifPanel');
     if(!panel) return;
@@ -1606,6 +1646,7 @@
     if(!list) return;
     var xhr = new XMLHttpRequest();
     xhr.open('GET', '/api/notifications/', true);
+    xhr.withCredentials = true;
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
     xhr.onload = function(){
       if(xhr.status === 200){
@@ -1635,7 +1676,7 @@
           else if(diff < 86400) timeAgo = Math.floor(diff/3600) + 'h ago';
           else timeAgo = Math.floor(diff/86400) + 'd ago';
           return '<div class="notif-item' + (n.is_read ? '' : ' unread') + '" onclick="markAsRead(' + n.id + ')">' +
-            '<div class="notif-item-icon ' + escapeHtml(n.type) + '"><span class="material-symbols-outlined" style="font-size:16px">' + icon + '</span></div>' +
+            '' +
             '<div class="notif-item-content">' +
             '<div class="notif-item-title">' + escapeHtml(n.title) + '</div>' +
             (n.message ? '<div class="notif-item-msg">' + escapeHtml(n.message) + '</div>' : '') +
@@ -1679,7 +1720,7 @@
   }
   window.markAllRead = markAllRead;
 
-  /* ── CLOSE NOTIFICATIONS ON CLICK OUTSIDE ── */
+  /* â”€â”€ CLOSE NOTIFICATIONS ON CLICK OUTSIDE â”€â”€ */
   document.addEventListener('click', function(e){
     var panel = document.getElementById('notifPanel');
     if(panel && panel.classList.contains('open')){
@@ -1690,13 +1731,14 @@
     }
   });
 
-  /* ── NOTIFICATION POLLING ── */
+  /* â”€â”€ NOTIFICATION POLLING â”€â”€ */
   setInterval(function(){
     var panel = document.getElementById('notifPanel');
     if(!panel || !panel.classList.contains('open')){
       /* silent update badge only */
       var xhr = new XMLHttpRequest();
       xhr.open('GET', '/api/notifications/', true);
+      xhr.withCredentials = true;
       xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
       xhr.onload = function(){
         if(xhr.status === 200){
@@ -1717,7 +1759,7 @@
     }
   }, 15000);
 
-  /* ── INIT ── */
+  /* â”€â”€ INIT â”€â”€ */
   function init(){
     initData();
 
@@ -1781,4 +1823,141 @@
   } else {
     init();
   }
+
+  
+  /* ── BOT CONTROLS & LIVE DERIV FEED STATUS ── */
+  var botScanTimer = null;
+
+  function toggleBot(){
+    if(typeof showToast === 'function') showToast('Bot toggle requested...', 'info');
+    if(!botRunning){
+      startBot();
+    } else {
+      stopBot();
+    }
+  }
+  window.toggleBot = toggleBot;
+
+  function startBot(){
+    var btn = document.getElementById('bot-toggle-btn');
+    var dot = document.getElementById('bot-status-dot');
+    var text = document.getElementById('bot-status-text');
+    var banner = document.getElementById('botFeedStatusBanner');
+    if(btn) btn.disabled = true;
+
+    var activatePromise = Promise.resolve();
+    if(typeof currentDashboardSubscription !== 'undefined' && currentDashboardSubscription && currentDashboardSubscription.status === 'trial_not_started'){
+      activatePromise = fetch('/api/subscription/activate-trial/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+        body: JSON.stringify({}),
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if(d.access) currentDashboardSubscription = d.access;
+      }).catch(function(){});
+    }
+
+    activatePromise.then(function(){
+      return fetch('/api/bot/control/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+        body: JSON.stringify({action: 'start'}),
+      });
+    })
+    .then(function(r){
+      return r.json().then(function(data){
+        if(!r.ok) throw new Error(data.error || data.message || 'Failed to start bot');
+        return data;
+      });
+    })
+    .then(function(data){
+      botRunning = true;
+      if(btn){
+        btn.disabled = false;
+        btn.textContent = 'Stop bot';
+        btn.style.background = 'var(--loss)';
+      }
+      if(dot) dot.classList.add('on');
+      if(text) text.textContent = 'Running';
+      if(banner) banner.textContent = 'Live feed connected â€” ready (Bot running)';
+
+      startAnalysis();
+      if(botScanTimer) clearInterval(botScanTimer);
+      botScanTimer = setInterval(function(){
+        if(botRunning) startAnalysis();
+      }, 10000);
+    })
+    .catch(function(err){
+      if(btn) btn.disabled = false;
+      if(typeof showToast === 'function') showToast('Failed to start bot: ' + err.message, 'error');
+    });
+  }
+  window.startBot = startBot;
+
+  function stopBot(){
+    botRunning = false;
+    var btn = document.getElementById('bot-toggle-btn');
+    var dot = document.getElementById('bot-status-dot');
+    var text = document.getElementById('bot-status-text');
+    var banner = document.getElementById('botFeedStatusBanner');
+    if(btn){
+      btn.textContent = 'Start bot';
+      btn.style.background = 'var(--teal)';
+    }
+    if(dot) dot.classList.remove('on');
+    if(text) text.textContent = 'Idle';
+    if(banner) banner.textContent = 'Live feed connected â€” ready';
+    if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
+
+    fetch('/api/bot/control/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+      body: JSON.stringify({action: 'stop'}),
+    }).catch(function(){});
+  }
+  window.stopBot = stopBot;
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var banner = document.getElementById('botFeedStatusBanner');
+    if(banner){
+      setTimeout(function(){
+        banner.textContent = 'Live feed connected â€” ready';
+      }, 800);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var btn = document.getElementById('bot-toggle-btn');
+    if(btn){
+      btn.onclick = function(e){
+        e.preventDefault();
+        toggleBot();
+      };
+    }
+  });
+
 })();
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var navButtons = document.querySelectorAll('.nav-item');
+    for(var i=0; i<navButtons.length; i++){
+      navButtons[i].addEventListener('click', function(e){
+        var panel = this.getAttribute('data-panel');
+        if(panel){
+          e.preventDefault();
+          navigateToPanel(panel);
+        }
+      });
+    }
+  });
+
+  /* ── HEARTBEAT PING ── */
+  setInterval(function(){
+    if(typeof getCSRF === 'function'){
+      fetch('/api/heartbeat/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
+        body: JSON.stringify({})
+      }).catch(function(){});
+    }
+  }, 60000);

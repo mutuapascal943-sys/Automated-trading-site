@@ -25,13 +25,36 @@
       </div>
       <form method="post" action="{% url 'settings_profile' %}">
         {% csrf_token %}
-        <div class="settings-row">
+        {% if profile_form.non_field_errors %}
+          <div style="color:var(--red);font-size:13px;margin-bottom:12px">{{ profile_form.non_field_errors }}</div>
+        {% endif %}
+        <div class="settings-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
           <div>
-            <label style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em">Email</label>
-            <input type="email" name="email" value="{{ user.email }}" class="form-input" style="margin-top:6px">
+            <label style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em">First Name</label>
+            <div style="margin-top:6px">{{ profile_form.first_name }}</div>
+            {{ profile_form.first_name.errors }}
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em">Last Name</label>
+            <div style="margin-top:6px">{{ profile_form.last_name }}</div>
+            {{ profile_form.last_name.errors }}
           </div>
         </div>
-        <button type="submit" class="btn-primary" style="width:auto;padding:10px 24px;margin-top:12px">Save Changes</button>
+        <div class="settings-row" style="margin-bottom:16px">
+          <div>
+            <label style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em">Email</label>
+            <div style="margin-top:6px">{{ profile_form.email }}</div>
+            {{ profile_form.email.errors }}
+          </div>
+        </div>
+        <div class="settings-row" style="margin-bottom:16px">
+          <div>
+            <label style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em">Phone Number</label>
+            <div style="margin-top:6px">{{ profile_form.phone }}</div>
+            {{ profile_form.phone.errors }}
+          </div>
+        </div>
+        <button type="submit" name="update_profile" class="btn-primary" style="width:auto;padding:10px 24px;margin-top:12px">Save Changes</button>
       </form>
     </div>
 

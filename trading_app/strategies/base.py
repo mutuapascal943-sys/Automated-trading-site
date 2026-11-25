@@ -127,3 +127,24 @@ def _valid_candle(candle: dict) -> bool:
         )
     except (KeyError, TypeError, ValueError):
         return False
+
+SETUP_STATES = (
+    'SETUP_FORMING',
+    'SETUP_DEVELOPING',
+    'AWAITING_CONFIRMATION',
+    'ENTRY_CONFIRMED',
+    'TRADE_ACTIVE',
+    'RE_ENTRY_CANDIDATE',
+    'INVALIDATED',
+    'COMPLETED',
+)
+
+def evaluate_setup_lifecycle(context: CandleContext, bias: str, confidence: float, confirmed_close: bool) -> str:
+    """Evaluate the multi-stage setup lifecycle requiring closed-candle confirmation."""
+    if bias == 'neutral' or confidence < 0.35:
+        return 'INVALIDATED'
+    if not confirmed_close:
+        return 'AWAITING_CONFIRMATION'
+    if confidence >= 0.60:
+        return 'ENTRY_CONFIRMED'
+    return 'SETUP_DEVELOPING'

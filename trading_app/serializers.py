@@ -30,10 +30,27 @@ class TradeCreateSerializer(serializers.ModelSerializer):
 
 
 class TradingSignalSerializer(serializers.ModelSerializer):
+    take_profit_2 = serializers.SerializerMethodField()
+    risk_reward_ratio = serializers.SerializerMethodField()
+
     class Meta:
         model = TradingSignal
         fields = '__all__'
         read_only_fields = ['user', 'created_at']
+
+    def get_take_profit_2(self, obj):
+        if obj.strategy_evidence and isinstance(obj.strategy_evidence, list):
+            for ev in obj.strategy_evidence:
+                if isinstance(ev, dict) and 'take_profit_2' in ev:
+                    return ev['take_profit_2']
+        return None
+
+    def get_risk_reward_ratio(self, obj):
+        if obj.strategy_evidence and isinstance(obj.strategy_evidence, list):
+            for ev in obj.strategy_evidence:
+                if isinstance(ev, dict) and 'risk_reward_ratio' in ev:
+                    return ev['risk_reward_ratio']
+        return '2.0'
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):

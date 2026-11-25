@@ -20,7 +20,7 @@ from .forms import (
     SetNewPasswordForm, SecurityQuestionForm, SecurityAnswerForm,
     ProfileForm, ProfilePictureForm,
 )
-from .models import User, EmailOTP, Trade, TradingSignal, SecurityQuestion, RememberMeToken, Notification
+from .models import User, EmailOTP, Trade, TradingSignal, SecurityQuestion, RememberMeToken, Notification, VisitorActivity, VisitorActivity
 from .decorators import two_factor_required
 from .services.email_service import send_otp_email
 from .services.otp_service import OTPResult, can_request_otp, consume_otp, invalidate_otp, issue_otp
@@ -321,6 +321,8 @@ def logout_view(request):
     token = request.get_signed_cookie('remember_me', default=None)
     if token:
         RememberMeToken.objects.filter(token=token).delete()
+    if request.user.is_authenticated:
+        VisitorActivity.objects.filter(user=request.user).delete()
     response = HttpResponseRedirect(reverse('login'))
     response.delete_cookie('remember_me')
     logout(request)

@@ -2,7 +2,7 @@
   <div class="hero-title">Trading Signal<br><span>Generator</span></div>
   <div class="hero-sub">Analyze markets and generate trading signals with confidence scoring.</div>
   <div class="dash-hero-stats">
-    <div class="dash-hero-stat"><span class="material-symbols-outlined" style="font-size:16px;color:var(--accent)">auto_awesome</span> <strong id="hero-signals">--</strong> Total Signals</div>
+    <div class="dash-hero-stat"><strong id="hero-signals">--</strong> Total Signals</div>
   </div>
   <div class="hero-btns" style="margin-top:20px">
     <button class="btn-primary" id="dashboard-start-bot" onclick="handleDashboardAction()" disabled>Start Bot</button>
@@ -13,7 +13,6 @@
 
 <div class="subscription-banner">
   <div class="sub-banner-left">
-    <div class="sub-banner-icon"><span class="material-symbols-outlined">workspace_premium</span></div>
     <div>
       <div class="sub-banner-title" id="trial-title">Checking access...</div>
       <div class="sub-banner-sub"><span id="trial-timer">--:--:--</span> remaining <span id="trial-signal-count"></span></div>
@@ -26,7 +25,6 @@
 
 <div class="dashboard-kpis stagger" id="dashboardKpis">
   <div class="dashboard-kpi-card">
-    <div class="dash-kpi-icon-wrap"><span class="material-symbols-outlined">trending_up</span></div>
     <div class="dash-kpi-body">
       <div class="dash-kpi-value text-teal" id="dash-win-rate">—</div>
       <div class="dash-kpi-label">Win Rate</div>
@@ -34,60 +32,44 @@
     </div>
   </div>
   <div class="dashboard-kpi-card">
-    <div class="dash-kpi-icon-wrap"><span class="material-symbols-outlined">insights</span></div>
     <div class="dash-kpi-body">
       <div class="dash-kpi-value" id="dash-signals">—</div>
       <div class="dash-kpi-label">Signals Generated</div>
-      <div class="dash-kpi-delta" id="dash-signals-delta" style="color:var(--text3)">All generated signals</div>
+      
     </div>
   </div>
   <div class="dashboard-kpi-card">
-    <div class="dash-kpi-icon-wrap"><span class="material-symbols-outlined">check_circle</span></div>
     <div class="dash-kpi-body">
       <div class="dash-kpi-value" id="dash-correct-signals">—</div>
       <div class="dash-kpi-label">Correct / Winning</div>
-      <div class="dash-kpi-delta" style="color:var(--text3)">Resolved take-profit signals</div>
+      
     </div>
   </div>
   <div class="dashboard-kpi-card">
-    <div class="dash-kpi-icon-wrap"><span class="material-symbols-outlined">cancel</span></div>
     <div class="dash-kpi-body">
       <div class="dash-kpi-value" id="dash-missed-signals">—</div>
       <div class="dash-kpi-label">Missed / Lost</div>
-      <div class="dash-kpi-delta" style="color:var(--text3)">Resolved stop-loss signals</div>
+      
     </div>
   </div>
 </div>
 
 <div class="section-title">Our <span>Services</span></div>
-<div class="services-grid stagger">
-  <div class="service-card" onclick="navigateToPanel('bot')">
-    <div class="service-icon"><span class="material-symbols-outlined">bolt</span></div>
-    <div class="service-name">Signal Generation</div>
-    <div class="service-desc">Entry, TP, and SL levels generated automatically with confidence scoring.</div>
+<div class="services-grid stagger" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:16px;margin-bottom:24px;">
+  <div class="service-card" onclick="navigateToPanel('bot')" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;">
+    <div class="service-name" style="font-size:14px;font-weight:600;margin-bottom:6px;">Signal Generation</div>
+    <div class="service-desc" style="font-size:12px;color:var(--text2);line-height:1.5;">Entry, TP, and SL levels generated automatically with confidence scoring.</div>
   </div>
-  <div class="service-card" onclick="navigateToPanel('analytics')">
-    <div class="service-icon"><span class="material-symbols-outlined">monitoring</span></div>
-    <div class="service-name">Signal Analytics</div>
-    <div class="service-desc">Track win rate, loss rate, and signal performance over time.</div>
+  <div class="service-card" onclick="navigateToPanel('analytics')" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;">
+    <div class="service-name" style="font-size:14px;font-weight:600;margin-bottom:6px;">Signal Analytics</div>
+    <div class="service-desc" style="font-size:12px;color:var(--text2);line-height:1.5;">Track win rate, loss rate, and signal performance over time.</div>
   </div>
-  <div class="service-card" onclick="navigateToPanel('settings')">
-    <div class="service-icon"><span class="material-symbols-outlined">shield</span></div>
-    <div class="service-name">Risk Settings</div>
-    <div class="service-desc">Configure risk limits, drawdown thresholds, and signal parameters.</div>
+  <div class="service-card" onclick="navigateToPanel('history')" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;">
+    <div class="service-name" style="font-size:14px;font-weight:600;margin-bottom:6px;">Signal History</div>
+    <div class="service-desc" style="font-size:12px;color:var(--text2);line-height:1.5;">Review past signals and performance over time.</div>
   </div>
-  <div class="service-card" onclick="navigateToPanel('history')">
-    <div class="service-icon"><span class="material-symbols-outlined">history</span></div>
-    <div class="service-name">Signal History</div>
-    <div class="service-desc">Review past signals and performance over time.</div>
+  <div class="service-card" onclick="navigateToPanel('bot')" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;">
+    <div class="service-name" style="font-size:14px;font-weight:600;margin-bottom:6px;">Signal Bot</div>
+    <div class="service-desc" style="font-size:12px;color:var(--text2);line-height:1.5;">Automated signal generation with real-time scanning.</div>
   </div>
-  <div class="service-card" onclick="navigateToPanel('bot')">
-    <div class="service-icon"><span class="material-symbols-outlined">smart_toy</span></div>
-    <div class="service-name">Signal Bot</div>
-    <div class="service-desc">Automated signal generation with real-time scanning.</div>
-  </div>
-</div>
-
-<div class="risk-warning">
-  <strong><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">warning</span> Disclaimer:</strong> This platform provides analysis tools and signals for informational purposes only. No profits are guaranteed. Always use proper risk management.
 </div>

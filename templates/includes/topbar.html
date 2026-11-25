@@ -1,8 +1,7 @@
 <header class="topbar">
-  <button class="hamburger" onclick="toggleSidebar()"><span class="material-symbols-outlined hamburger-icon">menu</span></button>
+  <button class="hamburger" onclick="toggleSidebar()"></button>
   <div class="topbar-title" id="topbar-title">{{ page_title|default:"Dashboard" }}</div>
   <a href="{% url 'profile_page' %}" class="topbar-avatar-link" title="My Profile" style="display:flex;align-items:center;gap:6px;color:var(--text);text-decoration:none;">
-    <span class="material-symbols-outlined" style="font-size:22px;color:var(--accent);">account_circle</span>
     {% if user.avatar %}
       <img src="{{ user.avatar.url }}" alt="Profile" class="topbar-avatar-img">
     {% else %}
@@ -10,7 +9,7 @@
     {% endif %}
   </a>
   <div class="topbar-notif" id="notifBell" title="Notifications" onclick="toggleNotifications()">
-    <span class="notif-icon material-symbols-outlined">notifications</span>
+    Alerts
     <div class="notif-badge" id="notifBadge"></div>
   </div>
   <div class="notif-panel" id="notifPanel">

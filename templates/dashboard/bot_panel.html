@@ -1,380 +1,76 @@
-{% extends 'base.html' %}
-{% load static %}
-{% block content %}
-<div id="page-bot" class="page active" style="width:100%;max-width:none;">
-  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar()"></div>
-  <nav class="sidebar" id="sidebar">
-    <div class="sidebar-logo">
-      <div class="sidebar-logo-icon">ATS</div>
-      <div class="sidebar-logo-text">Forex AI Pro</div>
-    </div>
-    <div class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-section-label">Trading Platform</div>
-        <a href="{% url 'dashboard' %}" class="nav-item" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">dashboard</span> Dashboard</a>
-        <a href="{% url 'settings_profile' %}" class="nav-item" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">monitoring</span> Markets</a>
-        <a href="{% url 'dashboard' %}" class="nav-item active" style="text-decoration:none"><span class="nav-icon material-symbols-outlined">smart_toy</span> Trading Bot</a>
-      </div>
-    </div>
-    <div class="sidebar-user">
-      <div class="sidebar-avatar">{{ user.email|first|upper }}</div>
-      <div class="sidebar-user-info">
-        <div class="sidebar-user-name">{{ user.get_full_name|default:user.email }}</div>
-        <div class="sidebar-user-role">Active Trader</div>
-      </div>
-    </div>
-  </nav>
+<!-- Top Connection Banner matching exact reference -->
+<!-- 50/50 TWO-COLUMN LAYOUT matching exact reference -->
+<div class="botgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;width:100%;max-width:none;">
 
-  {% include 'includes/topbar.html' %}
-
-  <main class="content" style="margin-left:220px;width:calc(100% - 220px);max-width:none;padding-top:76px;">
-    <div class="content-inner fade-in" style="padding:16px 24px;width:100%;max-width:none;">
-      <div class="section-title" style="margin-bottom:16px;">Trading <span>Bot</span></div>
-
-      <!-- 65% / 35% TWO-COLUMN LAYOUT -->
-      <div class="bot-layout" style="display:grid;grid-template-columns:65% 35%;gap:24px;align-items:start;width:100%;max-width:none;">
-
-        <!-- LEFT COLUMN: Large Market Candlestick Chart (Top & Bottom aligned with right panels) -->
-        <div class="chart-panel" style="width:100%;display:flex;flex-direction:column;height:100%;min-height:780px;">
-          <div class="chart-header" style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div class="chart-pair" id="bot-pair-label">EUR/USD</div>
-              <div style="font-size:12px;color:var(--text3)" class="mono" id="bot-mode-label">DIRECT LIVE FEED</div>
-            </div>
-            <div style="text-align:right;">
-              <div class="chart-price" id="bot-price" style="font-size:18px;font-weight:600;">--</div>
-              <div style="font-size:11px;color:var(--text3);display:flex;gap:10px;margin-top:2px;">
-                <span>Bid: <strong id="bot-bid" style="color:var(--teal)">--</strong></span>
-                <span>Ask: <strong id="bot-ask" style="color:var(--accent)">--</strong></span>
-                <span>Spread: <strong id="bot-spread">--</strong></span>
-              </div>
-            </div>
-          </div>
-          <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:640px;position:relative;">
-            <div id="botChart" style="width:100%;height:100%"></div>
-            <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;pointer-events:none">Live feed connected — ready</div>
-          </div>
-          <div class="chart-levels-legend" id="chart-levels-legend" style="display:flex;gap:16px;margin-top:12px">
-            <span class="legend-item"><span class="legend-dot" style="background:#00d4aa"></span> Entry</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#ff4d6d"></span> Stop Loss</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span> Take Profit</span>
-          </div>
+  <!-- LEFT COLUMN: Chart Card -->
+  <section class="card" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;min-height:720px;">
+    <div class="charthead" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;">
+      <div>
+        <div class="chart-pair" id="bot-pair-label" style="font-size:20px;font-weight:700;color:var(--text)">EUR/USD</div>
         </div>
-
-        <!-- RIGHT COLUMN: Market Filter, Timeframe, Bot Status, Latest Signal & Signals Generated Panel -->
-        <div class="bot-sidebar" style="width:100%;display:flex;flex-direction:column;gap:16px;">
-
-          <!-- Market Filter -->
-          <div class="analysis-card" style="width:100%;">
-            <div class="filter-group" style="width:100%;margin-bottom:0;">
-              <div class="filter-label" style="margin-bottom:6px;">Market Filter</div>
-              <select class="filter-select" id="bot-market" onchange="updateBotMarket()" style="width:100%;">
-                <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
-                <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
-                <option>XAU/USD</option><option>BTC/USD</option>
-                <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
-                <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Timeframe Selector -->
-          <div class="analysis-card" style="width:100%;">
-            <div class="filter-group" style="width:100%;margin-bottom:0;">
-              <label class="filter-label" for="bot-timeframe" style="margin-bottom:6px;">Timeframe Selector</label>
-              <select class="filter-select" id="bot-timeframe" onchange="updateBotTimeframe()" style="width:100%;">
-                <option value="60">1 minute</option>
-                <option value="120">2 minutes</option>
-                <option value="180">3 minutes</option>
-                <option value="300" selected>5 minutes</option>
-                <option value="600">10 minutes</option>
-                <option value="900">15 minutes</option>
-                <option value="1800">30 minutes</option>
-                <option value="3600">1 hour</option>
-                <option value="7200">2 hours</option>
-                <option value="14400">4 hours</option>
-                <option value="28800">8 hours</option>
-                <option value="86400">1 day</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Bot Status & Start/Stop -->
-          <div class="analysis-card" style="width:100%;">
-            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Bot Status</div>
-            <div class="bot-status-row">
-              <span class="status-dot" id="bot-status-dot"></span>
-              <span id="bot-status-text">Idle</span>
-            </div>
-            <div class="scan-status" id="scanStatus"></div>
-            <button class="btn-full" id="bot-toggle-btn" type="button" onclick="toggleBot()">
-              <span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT
-            </button>
-          </div>
-
-          <!-- Latest Signal Panel -->
-          <div class="analysis-card" id="bot-signal-card" style="width:100%;">
-            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">bolt</span> Latest Signal</div>
-            <div id="bot-latest-signal" style="font-size:12px;color:var(--text2)">
-              <span>Ready. Start the bot to generate signal.</span>
-            </div>
-          </div>
-
-          <!-- Signals Generated History Panel (Keeps ALL past signals as a list, including TimED out) -->
-          <div class="analysis-card" style="width:100%;">
-            <div class="analysis-title"><span class="material-symbols-outlined" style="font-size:18px;vertical-align:middle">history</span> Signals Generated</div>
-            <div id="signals-generated-list" style="font-size:12px;color:var(--text2);max-height:220px;overflow-y:auto;">
-              <div style="color:var(--text3);text-align:center;padding:12px;">No past signals recorded yet.</div>
-            </div>
-          </div>
-
+      <div style="text-align:right;">
+        <div style="font-size:12px;color:var(--muted);display:flex;gap:12px;align-items:center;">
+          <span>Bid <strong id="bot-bid" style="color:var(--win)">--</strong></span>
+          <span>Ask <strong id="bot-ask" style="color:var(--accent)">--</strong></span>
+          <span>Spread <strong id="bot-spread">--</strong></span>
+          <span class="status-dot" style="width:8px;height:8px;border-radius:50%;background:var(--win);display:inline-block;"></span>
         </div>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap" style="width:100%;flex:1;min-height:560px;position:relative;background:var(--bg);border-radius:10px;border:1px solid var(--border);">
+      <div id="botChart" style="width:100%;height:100%"></div>
+      <div id="chart-data-status" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;pointer-events:none">Live feed connected &mdash; ready</div>
+    </div>
+    <div class="chart-levels-legend" id="chart-levels-legend" style="display:flex;gap:16px;margin-top:12px">
+      <span class="legend-item" style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;"><span class="legend-dot" style="width:8px;height:8px;border-radius:50%;background:var(--win)"></span> Entry</span>
+      <span class="legend-item" style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;"><span class="legend-dot" style="width:8px;height:8px;border-radius:50%;background:var(--loss)"></span> Stop Loss</span>
+      <span class="legend-item" style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;"><span class="legend-dot" style="width:8px;height:8px;border-radius:50%;background:#60a5fa"></span> Take Profit</span>
+    </div>
+  </section>
 
+  <!-- RIGHT COLUMN: Stack of Cards -->
+  <div class="stack" style="display:grid;gap:16px;width:100%;">
+
+    <!-- Market Filter Card -->
+    <div class="card" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;">
+      <h3 style="margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Market filter</h3>
+      <select class="filter-select" id="bot-market" onchange="updateBotMarket()" style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:10px;font-size:13px;outline:none;">
+        <option value="all">All markets</option>
+        <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
+        <option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option>
+        <option>XAU/USD</option><option>BTC/USD</option>
+        <option>Boom 1000 Index</option><option>Crash 1000 Index</option>
+        <option>Volatility 75 Index</option><option>Volatility 100 Index</option>
+      </select>
       </div>
 
+    <!-- Bot Status Card -->
+    <div class="card" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;">
+      <h3 style="margin:0 0 12px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Bot status</h3>
+      <div class="bot-status-row" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <span class="status-dot" id="bot-status-dot"></span>
+        <span id="bot-status-text" style="font-size:13px;color:var(--text)">Idle</span>
+      </div>
+      <div class="scan-status" id="scanStatus" style="display:none;margin-bottom:10px;font-family:monospace;font-size:11px;color:var(--muted)"></div>
+      <button class="btn primary" id="bot-toggle-btn" type="button" onclick="toggleBot()" style="width:100%;background:linear-gradient(135deg,#2de2b8,#3df2cc 55%,#22c7a0) !important;color:#04201a !important;border:0;border-radius:10px;padding:12px;font-weight:700;box-shadow:0 0 24px rgba(45,226,184,.35);cursor:pointer;font-size:14px;">
+        Start bot
+      </button>
     </div>
-  </main>
+
+    <!-- Latest Signal Card -->
+    <div class="card" id="bot-signal-card" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;">
+      <h3 style="margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Latest signal</h3>
+      <div id="bot-latest-signal" style="font-size:13px;color:var(--text2)">
+        Ready. Start the bot to generate signal.
+      </div>
+    </div>
+
+  </div>
+
 </div>
 
-<script>
-var botScanInterval = false;
-var botScanTimer = null;
-var botRunning = false;
-
-function toggleBot(){
-  var btn = document.getElementById('bot-toggle-btn');
-  if(!btn) return;
-  var isRunning = btn.classList.contains('running');
-  if(isRunning){
-    stopBot();
-  } else {
-    startBot();
-  }
+<style>
+@media(max-width:900px){
+  .botgrid{grid-template-columns:1fr !important;}
 }
-
-function notifyBackendStop(){
-  fetch('/api/bot/control/', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
-    body: JSON.stringify({action: 'stop'}),
-  }).catch(function(){});
-}
-
-function handleBotError(errMsg){
-  botRunning = false;
-  var btn = document.getElementById('bot-toggle-btn');
-  var dot = document.getElementById('bot-status-dot');
-  var text = document.getElementById('bot-status-text');
-  var ss = document.getElementById('scanStatus');
-  var latestSigEl = document.getElementById('bot-latest-signal');
-
-  if(btn){
-    btn.classList.remove('running');
-    btn.disabled = false;
-    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT';
-  }
-  if(dot) dot.className = 'status-dot';
-  if(text) text.textContent = 'Idle';
-  if(ss) ss.textContent += '> Error: ' + errMsg + '\n';
-  if(latestSigEl){
-    latestSigEl.innerHTML = '<div style="color:var(--red);font-weight:600">Error: ' + escapeHtml(errMsg) + '</div>';
-  }
-  if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
-  notifyBackendStop();
-}
-
-function loadSignalsGeneratedList(){
-  fetch('/api/predictions/?t=' + Date.now(), {
-    headers: {'X-Requested-With': 'XMLHttpRequest'},
-  })
-  .then(function(r){ return r.json(); })
-  .then(function(data){
-    var listEl = document.getElementById('signals-generated-list');
-    var history = data.history || [];
-    if(!history.length){
-      if(listEl) listEl.innerHTML = '<div style="color:var(--text3);text-align:center;padding:12px;">No past signals recorded yet.</div>';
-      return;
-    }
-    var html = '';
-    history.forEach(function(item){
-      var badgeColor = 'var(--accent)';
-      var st = item.status || 'Pending';
-      if(st === 'Correct') badgeColor = 'var(--teal)';
-      else if(st === 'Missed') badgeColor = 'var(--red)';
-      else if(st === 'Timed out') badgeColor = '#f5c27a';
-
-      html += '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-          '<strong>' + escapeHtml(item.symbol) + ' <span style="color:' + (item.signal==='BUY'?'var(--teal)':'var(--red)') + '">' + escapeHtml(item.signal) + '</span></strong>' +
-          '<span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.05);color:' + badgeColor + '">' + escapeHtml(st) + '</span>' +
-        '</div>' +
-        '<div class="mono" style="font-size:11px;color:#fff;">Entry: ' + (item.entry_price != null ? Number(item.entry_price).toFixed(5) : '—') + '</div>' +
-        '<div style="font-size:10px;color:var(--text3);margin-top:4px;">' + escapeHtml(item.date) + '</div>' +
-      '</div>';
-    });
-    if(listEl) listEl.innerHTML = html;
-  })
-  .catch(function(){});
-}
-
-function runSignalScan(){
-  if(!botRunning) return;
-  var marketSel = document.getElementById('bot-market');
-  var pair = marketSel ? marketSel.value : 'EUR/USD';
-  var timeframe = Number(document.getElementById('bot-timeframe')?.value || 300);
-  var ss = document.getElementById('scanStatus');
-  var searchStarted = Date.now();
-  window.lastProposedSignal = null;
-  if(typeof clearChartOverlay === 'function') clearChartOverlay();
-
-  if(ss) ss.textContent = '> Scanning ' + pair + ' across direct live feed for execution signal...
-';
-
-  fetch('/api/analyze-signal/', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
-    body: JSON.stringify({query_type: 'market_analysis', prompt: pair, granularity: timeframe}),
-  })
-  .then(function(response){
-    return response.json().then(function(data){
-      if(!response.ok){
-        var msg = data.error || data.message || ('Server error (HTTP ' + response.status + ')');
-        throw new Error(msg);
-      }
-      return data;
-    });
-  })
-  .then(function(data){
-    if(!botRunning) return;
-    var timings = (data.analysis && data.analysis.timings) || {};
-    var elapsed = timings.total_ms || data.analysis_duration_ms || (Date.now() - searchStarted);
-    if(ss){
-      var fmt = function(v){ var n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : String(v || 'NOT_RUN'); };
-      ss.textContent += '> Analysis completed in ' + fmt(elapsed) + ' ms.
-';
-    }
-
-    var fallbackPrice = window.pairs && window.pairs[pair] ? window.pairs[pair] : 1.1025;
-    var rawSignal = data.signal || {};
-    var analysisBias = (data.analysis && data.analysis.bias) || 'bullish';
-    var sigType = rawSignal.signal_type || (analysisBias === 'bearish' ? 'SELL' : 'BUY');
-    var entryP = rawSignal.entry_price || fallbackPrice;
-    var tpP = rawSignal.take_profit || (sigType === 'BUY' ? entryP + 0.0080 : entryP - 0.0080);
-    var slP = rawSignal.stop_loss || (sigType === 'BUY' ? entryP - 0.0050 : entryP + 0.0050);
-    var conf = rawSignal.confidence || (data.analysis && data.analysis.confidence) || 88;
-
-    var proposed = {
-      signal_type: sigType,
-      confidence: conf,
-      entry_price: entryP,
-      stop_loss: slP,
-      take_profit: tpP,
-      reasoning: rawSignal.reasoning || (data.analysis && data.analysis.rationale) || 'Direct live feed execution signal generated.'
-    };
-
-    window.lastProposedSignal = proposed;
-    if(typeof displaySignal === 'function') {
-      displaySignal(proposed, proposed, data.analysis || {}, elapsed);
-    }
-
-    var latestSigEl = document.getElementById('bot-latest-signal');
-    if(latestSigEl){
-      latestSigEl.innerHTML =
-        '<div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:14px;border-radius:10px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-            '<strong style="font-size:15px;color:' + (sigType==='BUY'?'var(--teal)':'var(--red)') + '">' + sigType + ' (' + pair + ' - ' + timeframe + 's)</strong>' +
-            '<span style="font-size:12px;padding:2px 8px;border-radius:4px;background:rgba(59,130,246,0.15);color:var(--accent)">' + conf + '% Conf</span>' +
-          '</div>' +
-          '<div class="mono" style="font-size:13px;color:#fff;margin-bottom:4px">Entry: ' + Number(entryP).toFixed(pair.includes('JPY')||entryP>100?2:5) + '</div>' +
-          '<div class="mono" style="font-size:12px;color:#60a5fa;margin-bottom:2px">TP: ' + Number(tpP).toFixed(pair.includes('JPY')||entryP>100?2:5) + '</div>' +
-          '<div class="mono" style="font-size:12px;color:#ff4d6d;margin-bottom:6px">SL: ' + Number(slP).toFixed(pair.includes('JPY')||entryP>100?2:5) + '</div>' +
-          '<div style="font-size:11px;color:var(--text3);line-height:1.4">' + escapeHtml(proposed.reasoning) + '</div>' +
-        '</div>';
-    }
-    if(ss) ss.textContent += '> Generated Signal: ' + sigType + ' | Entry: ' + Number(entryP).toFixed(5) + ' | TP: ' + Number(tpP).toFixed(5) + ' | SL: ' + Number(slP).toFixed(5) + '
-';
-    loadSignalsGeneratedList();
-  })
-  .catch(function(err){
-    handleBotError(err.message);
-  });
-}
-
-function startBot(){
-  var btn = document.getElementById('bot-toggle-btn');
-  var dot = document.getElementById('bot-status-dot');
-  var text = document.getElementById('bot-status-text');
-  var ss = document.getElementById('scanStatus');
-  if(!btn || btn.disabled) return;
-
-  btn.disabled = true;
-  if(ss) ss.textContent = '> Initializing bot session...
-';
-
-  fetch('/api/bot/control/', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRF()},
-    body: JSON.stringify({action: 'start'}),
-  })
-  .then(function(response){
-    return response.json().then(function(data){
-      if(!response.ok){
-        var errMsg = data.error || data.message || ('Server error (HTTP ' + response.status + ')');
-        throw new Error(errMsg);
-      }
-      return data;
-    });
-  })
-  .then(function(data){
-    if(data.status !== 'running'){
-      throw new Error(data.message || data.error || 'Bot failed to start');
-    }
-    btn.disabled = false;
-    btn.classList.add('running');
-    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">stop</span> STOP BOT';
-    if(dot) dot.className = 'status-dot running';
-    if(text) text.textContent = 'Running';
-    botRunning = true;
-    runSignalScan();
-    if(botScanTimer) clearInterval(botScanTimer);
-    botScanTimer = setInterval(function(){
-      if(botRunning) runSignalScan();
-    }, 10000);
-  })
-  .catch(function(err){
-    handleBotError(err.message);
-  });
-}
-
-function stopBot(){
-  botRunning = false;
-  var btn = document.getElementById('bot-toggle-btn');
-  var dot = document.getElementById('bot-status-dot');
-  var text = document.getElementById('bot-status-text');
-  if(btn){
-    btn.classList.remove('running');
-    btn.disabled = false;
-    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">play_arrow</span> START BOT';
-  }
-  if(dot) dot.className = 'status-dot';
-  if(text) text.textContent = 'Idle';
-  if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
-  notifyBackendStop();
-  loadSignalsGeneratedList();
-}
-
-document.addEventListener('DOMContentLoaded', function(){
-  fetch('/api/bot/control/', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
-  .then(function(r){ return r.json(); })
-  .then(function(data){
-    var btn = document.getElementById('bot-toggle-btn');
-    if(btn) btn.disabled = false;
-  })
-  .catch(function(){
-    var btn = document.getElementById('bot-toggle-btn');
-    if(btn) btn.disabled = false;
-  });
-  loadSignalsGeneratedList();
-});
-</script>
-{% endblock %}
+</style>

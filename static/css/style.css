@@ -136,7 +136,7 @@ body{
   padding:10px 14px;background:var(--bg3);border-radius:8px;
   font-size:13px;color:var(--text2);text-align:left;line-height:1.4;
 }
-.welcome-feat::before{content:'→';color:var(--accent);font-weight:600;margin-right:8px}
+.welcome-feat::before{content:none !important;display:none !important;}
 
 /* Sidebar backdrop */
 .sidebar-backdrop{
@@ -222,7 +222,7 @@ body{
   color:var(--accent);
 }
 .nav-icon{font-size:18px;width:20px;display:inline-flex;align-items:center;justify-content:center}
-.sidebar-user{
+.sidebar-user{margin-top:auto;
   padding:14px;border-top:1px solid var(--border);
   display:flex;align-items:center;gap:10px;
 }
@@ -462,10 +462,14 @@ body{
   font-size:10px;color:var(--text3);letter-spacing:.08em;
   text-transform:uppercase;font-weight:600;
 }
-.filter-select{
-  background:var(--bg3);border:1px solid var(--border);
-  border-radius:6px;padding:7px 10px;color:var(--text);
-  font-size:13px;outline:none;cursor:pointer;
+.filter-select, select{
+  background:var(--surface) !important;border:1px solid var(--border);
+  border-radius:6px;padding:7px 10px;color:var(--text) !important;
+  font-size:13px;outline:none;cursor:pointer;color-scheme:dark;
+}
+option{
+  background:var(--surface) !important;
+  color:var(--text) !important;
 }
 .filter-select:focus{border-color:var(--accent)}
 
@@ -872,3 +876,102 @@ tr:hover td{background:rgba(255,255,255,0.02)}
 /* Utility */
 .flex{display:flex}.gap-2{gap:8px}.gap-3{gap:12px}.mt-1{margin-top:8px}.mt-2{margin-top:16px}.mt-3{margin-top:24px}
 .mb-2{margin-bottom:16px}
+
+/* Sidebar pinned and stable */
+.sidebar {
+  position: fixed; top: 0; left: 0; height: 100vh;
+  display: flex; flex-direction: column; z-index: 100;
+}
+.sidebar-nav {
+  flex: 1; overflow-y: auto;
+}
+.sidebar-user {
+  margin-top: auto; flex-shrink: 0;
+}
+
+/* From Uiverse.io by BaekCCI */
+.cta {
+  position: relative;
+  margin: auto;
+  padding: 12px 18px;
+  transition: all 0.2s ease;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cta:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  border-radius: 50px;
+  background: #dfceff;
+  width: 45px;
+  height: 45px;
+  transition: all 0.3s ease;
+}
+
+.cta span {
+  position: relative;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #6a32db;
+}
+
+.cta svg {
+  position: relative;
+  top: 0;
+  margin-left: 10px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: #6a32db;
+  stroke-width: 2;
+  transform: translateX(-5px);
+  transition: all 0.3s ease;
+}
+
+.cta:hover:before {
+  width: 100%;
+  background: #dfceff;
+}
+
+.cta:hover svg {
+  transform: translateX(0);
+}
+
+.cta:active {
+  transform: scale(0.95);
+}
+
+.sleek-get-started-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #04201a;
+  background: linear-gradient(135deg, #2de2b8, #3df2cc 55%, #22c7a0);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(45, 226, 184, 0.35);
+  transition: all 0.25s ease;
+}
+.sleek-get-started-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px rgba(45, 226, 184, 0.5);
+  background: linear-gradient(135deg, #3df2cc, #2de2b8 55%, #22c7a0);
+}
+.sleek-get-started-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 10px rgba(45, 226, 184, 0.25);
+}

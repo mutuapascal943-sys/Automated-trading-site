@@ -1,10 +1,24 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
 from decimal import Decimal
 
 
+class CustomUserManager(UserManager):
+    def get_by_natural_key(self, username):
+        if not username:
+            raise self.model.DoesNotExist("User matching query does not exist.")
+        clean_username = username.lower().strip() if isinstance(username, str) else username
+        user = self.filter(**{f"{self.model.USERNAME_FIELD}__iexact": clean_username}).first()
+        if not user:
+            raise self.model.DoesNotExist("User matching query does not exist.")
+        return user
+
+
+
 class User(AbstractUser):
+    objects = CustomUserManager()
+
     email = models.EmailField(unique=True)
     broker = models.CharField(max_length=100, blank=True, default='')
     two_factor_enabled = models.BooleanField(default=False)
@@ -129,6 +143,8 @@ class Trade(models.Model):
     exit_price = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
     stop_loss = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
     take_profit = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
+    take_profit_2 = models.DecimalField(max_digits=14, decimal_places=5, null=True, blank=True)
+    risk_reward_ratio = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=Decimal('2.0'))
     pnl = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=20, default='PENDING', choices=[
         ('PENDING', 'Pending'),
@@ -428,3 +444,19 @@ class AnalysisWaitCycle(models.Model):
                 name='unique_analysis_wait_cycle',
             ),
         ]
+
+
+class VisitorActivity(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='visitor_activities')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    session_key = models.CharField(max_length=64, blank=True, default='')
+    event = models.CharField(max_length=64, default='Site Visit')
+    last_seen = models.DateTimeField(default=timezone.now, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-last_seen']
+
+    def __str__(self):
+        identity = self.user.email if self.user else f"Anonymous ({self.ip_address})"
+        return f"{identity} - {self.event}"

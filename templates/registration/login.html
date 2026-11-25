@@ -46,7 +46,7 @@
       <div class="form-content-inner">
         <div class="login-heading-group">
           <h1>Welcome <span class="accent-period">Back.</span></h1>
-          <p class="login-subtitle">Pull the cord to illuminate your path</p>
+          
         </div>
 
         {% if request.GET.error %}
@@ -98,7 +98,7 @@
 
           <button type="submit" class="btn-gold primary-signin-btn" id="signInBtn">
             <span class="btn-text">Login to Dashboard</span>
-            <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
+            
             <span class="btn-spinner" id="btnSpinner" style="display:none"></span>
           </button>
 
@@ -598,6 +598,18 @@ document.addEventListener('DOMContentLoaded', function() {
   if (googleBtn) {
     googleBtn.addEventListener('click', function() {
       window.location.href = "{% url 'google_auth_start' %}";
+    });
+  }
+
+  var loginForm = document.getElementById('loginForm');
+  var signInBtn = document.getElementById('signInBtn');
+  var btnSpinner = document.getElementById('btnSpinner');
+  if (loginForm && signInBtn) {
+    loginForm.addEventListener('submit', function() {
+      signInBtn.disabled = true;
+      if (btnSpinner) btnSpinner.style.display = 'inline-block';
+      var btnText = signInBtn.querySelector('.btn-text');
+      if (btnText) btnText.textContent = 'Signing in...';
     });
   }
 });

@@ -17,6 +17,15 @@ def subscription_status(user) -> dict:
             'expires_at': None,
             'seconds_remaining': 0,
         }
+    from trading_app.services.admin_access import is_authorized_admin
+    if is_authorized_admin(user):
+        return {
+            'has_access': True,
+            'status': 'admin_bypass',
+            'tier': 'ADMIN',
+            'expires_at': None,
+            'seconds_remaining': None,
+        }
     bypass_expires_at = user.subscription_bypass_expires_at
     if user.subscription_bypass and (bypass_expires_at is None or bypass_expires_at > now):
         return {

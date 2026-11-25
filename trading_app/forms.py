@@ -89,7 +89,8 @@ class LoginForm(AuthenticationForm):
     )
 
     def clean_username(self):
-        return self.cleaned_data.get('username').lower()
+        val = self.cleaned_data.get('username')
+        return val.lower().strip() if val else val
 
 
 class OTPForm(forms.Form):
@@ -172,10 +173,10 @@ class ProfileForm(forms.ModelForm):
         model = User
         fields = ['first_name', 'last_name', 'email', 'phone', 'bio']
         widgets = {
-            'first_name': forms.TextInput(attrs={'class': 'form-input', 'id': 'prof-first-name'}),
-            'last_name': forms.TextInput(attrs={'class': 'form-input', 'id': 'prof-last-name'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-input', 'id': 'prof-first-name', 'placeholder': 'Enter first name'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-input', 'id': 'prof-last-name', 'placeholder': 'Enter last name'}),
             'email': forms.EmailInput(attrs={
-                'class': 'form-input', 'id': 'prof-email',
+                'class': 'form-input', 'id': 'prof-email', 'placeholder': 'you@example.com',
             }),
             'phone': forms.TextInput(attrs={
                 'class': 'form-input', 'id': 'prof-phone', 'placeholder': '+254700000000', 'required': 'required',

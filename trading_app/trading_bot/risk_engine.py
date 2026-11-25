@@ -227,6 +227,32 @@ class RiskEngine:
             return "max_positions_reached"
         return None
 
+
+    def enforce_max_risk(self, symbol: str, entry: Decimal, stop_loss: Decimal, volume: Decimal, contract_size: Decimal = Decimal("100000"), estimated_costs: Decimal = Decimal("1.00")) -> Decimal:
+        """Ensure total planned risk (including spread/costs) does not exceed $10.00."""
+        sl_distance = abs(entry - stop_loss)
+        risk_per_unit = sl_distance * contract_size
+        if risk_per_unit <= 0:
+            return Decimal("0.00")
+
+        max_net_risk = Decimal("10.00") - estimated_costs
+        if max_net_risk <= 0:
+            return Decimal("0.00")
+
+        allowed_volume = max_net_risk / risk_per_unit
+        min_volume = Decimal("0.01")
+
+        if allowed_volume < min_volume:
+            return Decimal("0.00") # Reject trade: min size exceeds risk budget
+
+        # Round down to 4 decimal places / standard sizing
+        final_volume = min(volume, allowed_volume).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        total_risk = (final_volume * risk_per_unit) + estimated_costs
+        if total_risk > Decimal("10.00"):
+            final_volume = max(Decimal("0"), final_volume - Decimal("0.01"))
+
+        return final_volume
+
     def _apply_default_stops(self, symbol: str, signal: OrderRequest) -> OrderRequest:
         if signal.stop_loss is None and signal.price:
             sl = signal.price * (Decimal("1") - self._default_sl_pct / Decimal("100"))

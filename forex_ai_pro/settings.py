@@ -55,6 +55,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'trading_app.middleware.site_visit.SiteVisitMiddleware',
     'django_otp.middleware.OTPMiddleware',
     'trading_app.decorators.TwoFactorSessionMiddleware',
     'trading_app.middleware.dev_verification_session.DevVerificationSessionScopeMiddleware',
@@ -468,3 +469,6 @@ LOGGING = {
         'level': 'WARNING',
     },
 }
+
+# Minimum signal confidence threshold
+MIN_SIGNAL_CONFIDENCE = 85
