@@ -865,9 +865,15 @@
         sigRr.textContent = (tpD / slD).toFixed(2) + ':1';
       }
       if(reasoningEl) reasoningEl.textContent = proposal.reasoning;
+      var isPending = data.confirmation_status === 'PENDING_CONFIRMATION' || (signal.strategy_evidence && signal.strategy_evidence.some(function(e){ return e && e.confirmation_status === 'PENDING_CONFIRMATION'; }));
       if(stateBadge){
-        stateBadge.textContent = 'HIGH-CONFLUENCE ' + signal.signal_type;
-        stateBadge.className = 'signal-state-badge proposed';
+        if(isPending){
+          stateBadge.textContent = signal.signal_type + ' — PENDING CONFIRMATION';
+          stateBadge.className = 'signal-state-badge pending';
+        } else {
+          stateBadge.textContent = 'HIGH-CONFLUENCE ' + signal.signal_type;
+          stateBadge.className = 'signal-state-badge proposed';
+        }
       }
       if(emptyBody) emptyBody.style.display = 'none';
       if(contentBody) contentBody.style.display = 'block';
