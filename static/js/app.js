@@ -812,15 +812,14 @@
       }
 
       if(data.decision === 'WAIT' || !data.signal || !['BUY', 'SELL'].includes(data.decision || data.signal.signal_type)){
-        ss.textContent += '> WAIT: ' + (data.reason || data.message || 'Confluence is incomplete.') + '\n';
-        if(data.wait_expires_at){
-          var waitExpiry = new Date(data.wait_expires_at).getTime();
-          var waitTimer = setInterval(function(){
-            if(!botRunning) return;
-            var remaining = Math.max(0, Math.ceil((waitExpiry - Date.now()) / 1000));
-            ss.textContent = '> WAIT: ' + (data.reason || 'Confluence is incomplete.') + '\n> Re-evaluating market in ' + remaining + ' seconds.';
-            if(remaining === 0){ clearInterval(waitTimer); if(botRunning) startAnalysis(); }
-          }, 1000);
+        ss.textContent += '> NEUTRAL / WAIT: ' + (data.reason || data.message || 'Market condition neutral; no valid setup.') + '\n';
+        var tb = document.getElementById('trend-badge');
+        if(tb){ tb.className = 'trend-badge neutral'; tb.textContent = 'NEUTRAL'; }
+        if(botRunning){
+          ss.textContent += '> Re-evaluating market in 5 seconds...\n';
+          setTimeout(function(){
+            if(botRunning) startAnalysis();
+          }, 5000);
         }
         return;
       }
@@ -881,12 +880,21 @@
       updateChartOverlay(proposal);
       loadPredictionHistory();
 
-      ss.textContent += '> Awaiting next market analysis...\n';
-      botRunning = false;
+      ss.textContent += '> Analysis cycle complete at ' + new Date().toLocaleTimeString() + '.\n';
+      if(botRunning){
+        ss.textContent += '> Automatically queueing next market analysis...\n';
+        setTimeout(function(){
+          if(botRunning) startAnalysis();
+        }, 5000);
+      }
     })
     .catch(function(err){
       ss.textContent += '> Error: ' + err + '\n';
-      botRunning = false;
+      if(botRunning){
+        setTimeout(function(){
+          if(botRunning) startAnalysis();
+        }, 5000);
+      }
     });
   }
   window.startAnalysis = startAnalysis;
@@ -1879,8 +1887,9 @@
       botRunning = true;
       if(btn){
         btn.disabled = false;
-        btn.textContent = 'Stop bot';
-        btn.style.background = 'var(--loss)';
+        btn.textContent = 'STOP BOT';
+        btn.style.background = '#F87171';
+        btn.style.color = '#fff';
       }
       if(dot) dot.classList.add('on');
       if(text) text.textContent = 'Running';
@@ -1906,8 +1915,9 @@
     var text = document.getElementById('bot-status-text');
     var banner = document.getElementById('botFeedStatusBanner');
     if(btn){
-      btn.textContent = 'Start bot';
-      btn.style.background = 'var(--teal)';
+      btn.textContent = 'START BOT';
+      btn.style.background = 'var(--accent)';
+      btn.style.color = '#071F1B';
     }
     if(dot) dot.classList.remove('on');
     if(text) text.textContent = 'Idle';

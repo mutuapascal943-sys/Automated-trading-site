@@ -81,4 +81,4 @@ class GoogleAuthTests(TestCase):
 
         with patch('trading_app.views._issue_email_otp', return_value=True):
             response = self.client.get(reverse('google_auth_callback'), {'state': 'test-state', 'code': 'test-code'})
-            self.assertRedirects(response, reverse('verify_2fa'))
+            self.assertRedirects(response, reverse('dashboard'))

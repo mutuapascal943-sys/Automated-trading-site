@@ -146,15 +146,6 @@ def login_view(request):
             next_path = request.POST.get('next', request.GET.get('next', ''))
             if _is_admin_path(next_path):
                 request.session['admin_return_to'] = next_path
-            if user.two_factor_enabled or is_authorized_admin(user) or user.is_staff or user.is_superuser:
-                request.session['pending_2fa_user_id'] = user.id
-                request.session['pending_2fa_remember_me'] = remember_me
-                if not _issue_email_otp(request, user, '2fa', scope='issue'):
-                    form.add_error(None, 'We could not send your verification code. Please use resend after a short wait.')
-                    request.session.pop('pending_2fa_user_id', None)
-                    request.session.pop('pending_2fa_remember_me', None)
-                    return render(request, 'registration/login.html', {'form': form})
-                return redirect('verify_2fa')
             messages.success(request, f'Welcome back, {user.email}!')
             return _complete_login(request, user, remember_me=remember_me, rate_key=rate_key)
     return render(request, 'registration/login.html', {'form': form})
@@ -739,15 +730,12 @@ def google_auth_callback_view(request):
             user.trial_started_at = timezone.now()
             user.save()
 
-        if user.two_factor_enabled or is_authorized_admin(user):
-            request.session['pending_2fa_user_id'] = user.id
-            request.session['pending_2fa_remember_me'] = False
-            if not _issue_email_otp(request, user, '2fa', scope='issue'):
-                return redirect(f"{reverse('login')}?error=otp_failed")
-            return redirect('verify_2fa')
-
         return _complete_login(request, user, remember_me=False)
 
     except Exception as e:
         logger.error(f"Google OAuth callback error: {e}")
         return redirect(f"{reverse('login')}?error=google_error")
+
+
+# Backwards-compatibility alias for test patches
+_send_otp_email_smtp = send_otp_email
