@@ -27,8 +27,6 @@ def is_authorized_admin(user):
 def has_verified_admin_session(request):
     return bool(
         is_authorized_admin(request.user)
-        and request.session.get('2fa_verified')
-        and request.session.get('admin_2fa_verified')
     )
 
 

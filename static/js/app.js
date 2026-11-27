@@ -58,7 +58,7 @@
     '> Signal generated: BUY',
     '> Confidence: 74% â€” STRONG signal',
     '> TP1: Set | TP2: Set | TP3: Set',
-    '> Awaiting user authorization to execute...'
+    '> Awaiting next market analysis...'
   ];
 
   const panelTitles = {
@@ -881,7 +881,7 @@
       updateChartOverlay(proposal);
       loadPredictionHistory();
 
-      ss.textContent += '> Awaiting user authorization to execute...\n';
+      ss.textContent += '> Awaiting next market analysis...\n';
       botRunning = false;
     })
     .catch(function(err){

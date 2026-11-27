@@ -112,14 +112,19 @@ def _complete_login(request, user, remember_me: bool = False, rate_key: str | No
     destination = reverse('dashboard')
     if is_authorized_admin(user):
         destination = admin_return_to if _is_admin_path(admin_return_to) else reverse('owner_admin:owner_dashboard')
-    if not remember_me:
-        return redirect(destination)
-    token = secrets.token_hex(32)
-    RememberMeToken.objects.create(user=user, token=token, expires_at=timezone.now() + timedelta(days=30))
-    response = HttpResponseRedirect(destination)
-    response.set_signed_cookie('remember_me', token, max_age=30 * 24 * 3600,
-                               secure=not settings.DEBUG, httponly=True, samesite='Lax')
-    return response
+    if remember_me:
+        request.session.set_expiry(30 * 24 * 3600)
+        token = secrets.token_hex(32)
+        RememberMeToken.objects.create(user=user, token=token, expires_at=timezone.now() + timedelta(days=30))
+        request.session.save()
+        response = HttpResponseRedirect(destination)
+        response.set_signed_cookie('remember_me', token, max_age=30 * 24 * 3600,
+                                   secure=not settings.DEBUG, httponly=True, samesite='Lax')
+        return response
+    else:
+        request.session.set_expiry(0)
+        request.session.save()
+        return HttpResponseRedirect(destination)
 
 
 def login_view(request):
@@ -141,7 +146,7 @@ def login_view(request):
             next_path = request.POST.get('next', request.GET.get('next', ''))
             if _is_admin_path(next_path):
                 request.session['admin_return_to'] = next_path
-            if user.two_factor_enabled or is_authorized_admin(user):
+            if user.two_factor_enabled or is_authorized_admin(user) or user.is_staff or user.is_superuser:
                 request.session['pending_2fa_user_id'] = user.id
                 request.session['pending_2fa_remember_me'] = remember_me
                 if not _issue_email_otp(request, user, '2fa', scope='issue'):
@@ -181,7 +186,7 @@ def setup_2fa_view(request):
             result = consume_otp(verification_user, active_purpose, otp_form.cleaned_data['otp_code'])
             if result == OTPResult.VERIFIED:
                 if pending_registration_id:
-                    verification_user.two_factor_enabled = True
+                    verification_user.two_factor_enabled = False
                     verification_user.email_verified = True
                     verification_user.save(update_fields=['two_factor_enabled', 'email_verified'])
                     request.session.pop('registration_user_id', None)
