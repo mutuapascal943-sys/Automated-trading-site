@@ -812,11 +812,13 @@
       }
 
       if(data.decision === 'WAIT' || !data.signal || !['BUY', 'SELL'].includes(data.decision || data.signal.signal_type)){
-        ss.textContent += '> NEUTRAL / WAIT: ' + (data.reason || data.message || 'Market condition neutral; no valid setup.') + '\n';
+        var botLatest = document.getElementById('bot-latest-signal');
+        if(botLatest){
+          botLatest.innerHTML = '<div style="color:var(--text);font-weight:600;">WAIT — No confirmed signal yet.</div>';
+        }
         var tb = document.getElementById('trend-badge');
         if(tb){ tb.className = 'trend-badge neutral'; tb.textContent = 'NEUTRAL'; }
         if(botRunning){
-          ss.textContent += '> Re-evaluating market in 5 seconds...\n';
           setTimeout(function(){
             if(botRunning) startAnalysis();
           }, 5000);
@@ -877,10 +879,20 @@
       if(emptyBody) emptyBody.style.display = 'none';
       if(contentBody) contentBody.style.display = 'block';
 
+      var botLatest = document.getElementById('bot-latest-signal');
+      if(botLatest){
+        var cleanSym = (signal.symbol || pair).replace('/', '').toUpperCase();
+        botLatest.innerHTML = '<div style="display:grid;gap:6px;font-size:13px;color:var(--text)">' +
+          '<div><strong>Instrument:</strong> ' + escapeHtml(cleanSym) + '</div>' +
+          '<div><strong>Entry:</strong> ' + escapeHtml(proposal.current_price) + '</div>' +
+          '<div><strong>TP:</strong> ' + escapeHtml(proposal.take_profit) + '</div>' +
+          '<div><strong>SL:</strong> ' + escapeHtml(proposal.stop_loss) + '</div>' +
+          '<div><strong>Confidence:</strong> ' + escapeHtml(Math.round(proposal.confidence * 100)) + '%</div>' +
+        '</div>';
+      }
+
       updateChartOverlay(proposal);
       loadPredictionHistory();
-
-      ss.textContent += '> Analysis cycle complete at ' + new Date().toLocaleTimeString() + '.\n';
       if(botRunning){
         ss.textContent += '> Automatically queueing next market analysis...\n';
         setTimeout(function(){
@@ -1115,7 +1127,19 @@
   }
 
   function initBotChart(){
-    if (typeof LightweightCharts === 'undefined') return;
+    if (typeof LightweightCharts === 'undefined') {
+      if (!window._lightweightChartsLoading) {
+        window._lightweightChartsLoading = true;
+        var s = document.createElement('script');
+        s.src = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+        s.onload = function() {
+          window._lightweightChartsLoading = false;
+          initBotChart();
+        };
+        document.head.appendChild(s);
+      }
+      return;
+    }
     var wrap = document.querySelector('.chart-canvas-wrap');
     if (!wrap) return;
 
@@ -1131,13 +1155,13 @@
       botChartContainer.id = 'tv-bot-chart';
       botChartContainer.style.width = '100%';
       botChartContainer.style.minHeight = '300px';
-      botChartContainer.style.height = Math.max(450, Math.min(680, window.innerHeight * 0.72)) + 'px';
+      botChartContainer.style.height = Math.max(560, Math.min(780, window.innerHeight * 0.82)) + 'px';
       wrap.innerHTML = '';
       wrap.appendChild(botChartContainer);
     } else {
       wrap.innerHTML = '';
       wrap.appendChild(botChartContainer);
-      botChartContainer.style.height = Math.max(450, Math.min(680, window.innerHeight * 0.72)) + 'px';
+      botChartContainer.style.height = Math.max(560, Math.min(780, window.innerHeight * 0.82)) + 'px';
     }
 
     var sel = document.getElementById('bot-market');
@@ -1801,7 +1825,7 @@
           try{ c.resize(c.container().clientWidth, c.container().clientHeight); }catch(e){}
         });
         if(botChartInstance){
-          var h = Math.max(300, Math.min(560, window.innerHeight * 0.5));
+          var h = Math.max(560, Math.min(780, window.innerHeight * 0.82));
           if(botChartContainer){botChartContainer.style.height = h + 'px'}
           try{ botChartInstance.resize(botChartContainer.clientWidth, h); }catch(e){}
         }
