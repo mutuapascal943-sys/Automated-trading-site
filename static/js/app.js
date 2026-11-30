@@ -776,6 +776,8 @@
 
   /* â”€â”€ BOT CONTROLS â”€â”€ */
   function startAnalysis(){
+    if(!botRunning || isAnalyzing) return;
+    isAnalyzing = true;
     var ss = document.getElementById('scanStatus');
     if(ss) { ss.style.display = 'block'; ss.textContent = '> Running technical analysis...\n'; }
 
@@ -818,9 +820,11 @@
         }
         var tb = document.getElementById('trend-badge');
         if(tb){ tb.className = 'trend-badge neutral'; tb.textContent = 'NEUTRAL'; }
+        isAnalyzing = false;
         if(botRunning){
-          setTimeout(function(){
-            if(botRunning) startAnalysis();
+          if(botAnalysisTimeout) clearTimeout(botAnalysisTimeout);
+          botAnalysisTimeout = setTimeout(function(){
+            if(botRunning && !isAnalyzing) startAnalysis();
           }, 5000);
         }
         return;
@@ -893,18 +897,22 @@
 
       updateChartOverlay(proposal);
       loadPredictionHistory();
+      isAnalyzing = false;
       if(botRunning){
         ss.textContent += '> Automatically queueing next market analysis...\n';
-        setTimeout(function(){
-          if(botRunning) startAnalysis();
+        if(botAnalysisTimeout) clearTimeout(botAnalysisTimeout);
+        botAnalysisTimeout = setTimeout(function(){
+          if(botRunning && !isAnalyzing) startAnalysis();
         }, 5000);
       }
     })
     .catch(function(err){
+      isAnalyzing = false;
       ss.textContent += '> Error: ' + err + '\n';
       if(botRunning){
-        setTimeout(function(){
-          if(botRunning) startAnalysis();
+        if(botAnalysisTimeout) clearTimeout(botAnalysisTimeout);
+        botAnalysisTimeout = setTimeout(function(){
+          if(botRunning && !isAnalyzing) startAnalysis();
         }, 5000);
       }
     });
@@ -1865,6 +1873,8 @@
   
   /* ── BOT CONTROLS & LIVE DERIV FEED STATUS ── */
   var botScanTimer = null;
+  var isAnalyzing = false;
+  var botAnalysisTimeout = null;
 
   function toggleBot(){
     if(typeof showToast === 'function') showToast('Bot toggle requested...', 'info');
@@ -1877,6 +1887,7 @@
   window.toggleBot = toggleBot;
 
   function startBot(){
+    if(botRunning) return;
     var btn = document.getElementById('bot-toggle-btn');
     var dot = document.getElementById('bot-status-dot');
     var text = document.getElementById('bot-status-text');
@@ -1920,10 +1931,6 @@
       if(banner) banner.textContent = 'Live feed connected â€” ready (Bot running)';
 
       startAnalysis();
-      if(botScanTimer) clearInterval(botScanTimer);
-      botScanTimer = setInterval(function(){
-        if(botRunning) startAnalysis();
-      }, 10000);
     })
     .catch(function(err){
       if(btn) btn.disabled = false;
@@ -1934,6 +1941,9 @@
 
   function stopBot(){
     botRunning = false;
+    isAnalyzing = false;
+    if(botAnalysisTimeout){ clearTimeout(botAnalysisTimeout); botAnalysisTimeout = null; }
+    if(botScanTimer){ clearInterval(botScanTimer); botScanTimer = null; }
     var btn = document.getElementById('bot-toggle-btn');
     var dot = document.getElementById('bot-status-dot');
     var text = document.getElementById('bot-status-text');
