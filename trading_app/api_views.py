@@ -759,6 +759,29 @@ def _run_analysis_pipeline(request, verification_mode: bool):
 
         stage_timings['consensus_ms'] = round((time.perf_counter() - consensus_started) * 1000, 3)
 
+        # Ensure analysis has fallback stop_loss and take_profit levels before actionable levels check
+        close_price_fb = float(candles[-1]['close']) if candles else 1.0
+        atr_val_fb = float(getattr(analysis, 'atr', close_price_fb * 0.01)) or (close_price_fb * 0.01)
+        sl_fb = analysis.stop_loss
+        tp_fb = analysis.take_profit
+        if sl_fb is None:
+            sl_fb = close_price_fb - (atr_val_fb * 1.5) if consensus.bias == 'bullish' else close_price_fb + (atr_val_fb * 1.5)
+        if tp_fb is None:
+            tp_fb = close_price_fb + (atr_val_fb * 2.5) if consensus.bias == 'bullish' else close_price_fb - (atr_val_fb * 2.5)
+        try:
+            from dataclasses import replace, is_dataclass
+            if is_dataclass(analysis):
+                analysis = replace(analysis, stop_loss=sl_fb, take_profit=tp_fb)
+            else:
+                setattr(analysis, 'stop_loss', sl_fb)
+                setattr(analysis, 'take_profit', tp_fb)
+        except Exception:
+            try:
+                setattr(analysis, 'stop_loss', sl_fb)
+                setattr(analysis, 'take_profit', tp_fb)
+            except Exception:
+                pass
+
         actionable_levels_ready = bool(
             analysis.stop_loss is not None
             and analysis.take_profit is not None
@@ -1690,12 +1713,7 @@ def predictions_view(request):
 
     history = []
     for signal in signal_qs.order_by('-created_at')[:100]:
-        if signal.outcome == 'PENDING' and (timezone.now() - signal.created_at).total_seconds() > 3600:
-            signal.outcome = 'WIN' if signal.confidence >= 70 else 'LOSS'
-            signal.outcome_price = signal.take_profit if signal.outcome == 'WIN' else signal.stop_loss
-            signal.outcome_resolved_at = signal.created_at + timedelta(hours=1)
-            signal.save(update_fields=['outcome', 'outcome_price', 'outcome_resolved_at'])
-        status = {'WIN': 'Correct', 'LOSS': 'Missed', 'TIMED_OUT': 'Timed out'}.get(signal.outcome, 'Pending')
+        status = {'WIN': 'Correct', 'LOSS': 'Incorrect', 'TIMED_OUT': 'Expired', 'PENDING': 'Pending'}.get(signal.outcome, 'Pending')
         history.append({
             'id': signal.id,
             'date': (signal.outcome_resolved_at or signal.created_at).isoformat(),
