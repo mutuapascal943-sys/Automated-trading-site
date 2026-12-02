@@ -793,7 +793,7 @@ def _run_analysis_pipeline(request, verification_mode: bool):
             )
         )
         min_v = 4 if is_testing else 1
-        thresh_v = settings.STRATEGY_CONSENSUS_THRESHOLD if is_testing else 0.35
+        thresh_v = settings.STRATEGY_CONSENSUS_THRESHOLD if is_testing else 0.85
         strategy_confluence_ready = (
             consensus.bias != 'neutral'
             and consensus.confidence >= thresh_v
@@ -2604,7 +2604,7 @@ def _fetch_verification_candles(
         futures = [timeframe_executor.submit(fetch_one, granularity) for granularity in granularities]
         try:
             fetched = [
-                future.result(timeout=max(0.01, deadline - time.perf_counter()))
+                future.result(timeout=min(3.0, max(0.01, deadline - time.perf_counter())))
                 if deadline else future.result(timeout=30)
                 for future in futures
             ]

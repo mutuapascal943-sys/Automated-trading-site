@@ -732,11 +732,11 @@
     populateHistory();
   }
 
-  function populateHistory(){
+    function populateHistory(){
     var tbody = document.getElementById('historyBody');
     if(!tbody) return;
     if(!histData || histData.length === 0){
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text2)">No signals yet â€” run a scan or wait for the bot cycle.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text2)">No signals yet — run a scan or wait for the bot cycle.</td></tr>';
       return;
     }
     var dataKey = JSON.stringify(histData);
@@ -744,16 +744,15 @@
     lastHistoryKey = dataKey;
     tbody.innerHTML = histData.map(function(r){
       var color = r[2] === 'BUY' ? 'var(--teal)' : 'var(--red)';
-      var resultColor = r[5] === 'Correct' ? 'var(--teal)' : r[5] === 'Missed' ? 'var(--red)' : 'var(--text2)';
-      var badgeClass = r[6].toLowerCase();
-      return '<tr data-status="' + escapeHtml(r[6]) + '">' +
+      var statusText = r[5] || 'Pending';
+      var statusColor = statusText === 'Correct' ? 'var(--teal)' : (statusText === 'Incorrect' || statusText === 'Missed' ? 'var(--red)' : 'var(--text2)');
+      return '<tr data-status="' + escapeHtml(statusText) + '">' +
         '<td class="mono" style="font-size:12px">' + escapeHtml(r[0]) + '</td>' +
         '<td><strong>' + escapeHtml(r[1]) + '</strong></td>' +
         '<td class="mono" style="color:' + color + '">' + escapeHtml(r[2]) + '</td>' +
         '<td class="mono">' + escapeHtml(String(r[3])) + '</td>' +
         '<td class="mono">' + escapeHtml(String(r[4])) + '</td>' +
-        '<td class="mono" style="color:' + resultColor + '">' + escapeHtml(r[5]) + '</td>' +
-        '<td><span class="badge ' + badgeClass + '">' + escapeHtml(r[6]) + '</span></td>' +
+        '<td class="mono" style="color:' + statusColor + ';font-weight:600">' + escapeHtml(statusText) + '</td>' +
         '</tr>';
     }).join('');
   }
