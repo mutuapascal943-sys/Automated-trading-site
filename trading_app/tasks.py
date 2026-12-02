@@ -384,15 +384,25 @@ def resolve_pending_signal_outcomes():
                     signal.save(update_fields=['outcome', 'outcome_resolved_at'])
                     resolved_count += 1
                 continue
-            if min(candle.timestamp for candle in candles) > signal.created_at:
+            signal_created_ts = signal.created_at.timestamp() if hasattr(signal.created_at, 'timestamp') else float(signal.created_at)
+            min_candle_ts = min((c.timestamp.timestamp() if hasattr(c.timestamp, 'timestamp') else float(c.timestamp)) for c in candles) if candles else 0.0
+            if min_candle_ts > signal_created_ts:
                 logger.warning(
                     'Deriv history does not reach signal %s creation time; leaving outcome pending',
                     signal.id,
                 )
                 continue
-            for candle in candles:
-                if candle.timestamp <= signal.created_at:
-                    continue
+
+            valid_candles = []
+            for c in candles:
+                c_ts = c.timestamp.timestamp() if hasattr(c.timestamp, 'timestamp') else float(c.timestamp)
+                if c_ts > signal_created_ts:
+                    valid_candles.append((c_ts, c))
+
+            if not valid_candles:
+                continue
+
+            for c_ts, candle in sorted(valid_candles, key=lambda x: x[0]):
                 hit_stop = candle.low <= signal.stop_loss <= candle.high
                 hit_target = candle.low <= signal.take_profit <= candle.high
                 if not hit_stop and not hit_target:

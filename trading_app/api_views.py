@@ -1009,6 +1009,28 @@ def _run_analysis_pipeline(request, verification_mode: bool):
         tp_dist = abs(float(tp1_val) - float(entry_val))
         rr_calc = round(tp_dist / sl_dist, 2) if sl_dist > 0 else 2.0
 
+        # Enforce strict directional price validity before persistence or delivery
+        is_buy_dir = (bias == 'bullish')
+        entry_f = float(entry_val)
+        sl_f = float(sl_val)
+        tp_f = float(tp1_val)
+
+        valid_direction = True
+        if is_buy_dir:
+            if not (tp_f > entry_f and sl_f < entry_f):
+                valid_direction = False
+        else:
+            if not (tp_f < entry_f and sl_f > entry_f):
+                valid_direction = False
+
+        if not valid_direction:
+            logger.warning("Signal rejected due to directional price inconsistency: bias=%s Entry=%s TP=%s SL=%s", bias, entry_f, tp_f, sl_f)
+            return _wait_response(
+                request.user, symbol, granularity,
+                'Signal rejected due to directional price inconsistency (TP/SL side mismatch)',
+                analysis=analysis_metrics, verification_mode=verification_mode,
+            )
+
         signal_meta = {
             'entry_price': str(entry_val),
             'stop_loss': str(sl_val),
@@ -1017,7 +1039,7 @@ def _run_analysis_pipeline(request, verification_mode: bool):
             'risk_reward_ratio': str(rr_calc),
             'market': symbol,
             'timeframe': granularity,
-            'direction': 'BUY' if bias == 'bullish' else 'SELL',
+            'direction': 'BUY' if is_buy_dir else 'SELL',
             'confidence': confidence,
         }
         all_evidence = [result.as_dict() for result in strategy_results] + [signal_meta]
@@ -1723,7 +1745,7 @@ def predictions_view(request):
             'entry_price': float(signal.entry_price) if signal.entry_price is not None else None,
             'stop_loss': float(signal.stop_loss) if signal.stop_loss is not None else None,
             'take_profit': float(signal.take_profit) if signal.take_profit is not None else None,
-            'exit_price': float(signal.outcome_price) if signal.outcome_price is not None else None,
+            'exit_price': float(signal.take_profit) if signal.take_profit is not None else (float(signal.outcome_price) if signal.outcome_price is not None else None),
             'result': status,
             'status': status,
         })
