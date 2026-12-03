@@ -1,0 +1,155 @@
+{
+  "symbol": "USDCAD",
+  "granularity": 900,
+  "timestamp": "20261203_115329",
+  "feature_columns": [
+    "rsi_14",
+    "macd",
+    "macd_signal",
+    "macd_hist",
+    "atr_14",
+    "sma_5",
+    "sma_10",
+    "sma_20",
+    "sma_50",
+    "ema_12",
+    "ema_26",
+    "bb_upper",
+    "bb_lower",
+    "bb_width",
+    "bb_pctb",
+    "vol_sma20",
+    "vol_ratio",
+    "price_chg_1",
+    "price_chg_3",
+    "price_chg_5",
+    "body_ratio",
+    "hl_range_pct",
+    "price_vs_sma5",
+    "price_vs_sma20",
+    "sma5_vs_sma20"
+  ],
+  "model_type": "RandomForestClassifier",
+  "model_params": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "class_weight": "balanced",
+    "criterion": "gini",
+    "max_depth": 10,
+    "max_features": "sqrt",
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 20,
+    "min_samples_split": 50,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 200,
+    "n_jobs": -1,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "train_metrics": {
+    "train_accuracy": 0.7121,
+    "val_accuracy": 0.6344,
+    "val_precision": 0.4129,
+    "val_recall": 0.3376,
+    "val_f1": 0.3715,
+    "val_auc": 0.5961
+  },
+  "test_metrics": {
+    "test_accuracy": 0.602,
+    "test_precision": 0.4349,
+    "test_recall": 0.4433,
+    "test_f1": 0.4391,
+    "test_auc": 0.6059,
+    "confusion_matrix": [
+      [
+        1636,
+        742
+      ],
+      [
+        717,
+        571
+      ]
+    ],
+    "top_features": [
+      {
+        "name": "hl_range_pct",
+        "importance": 0.1518
+      },
+      {
+        "name": "atr_14",
+        "importance": 0.1169
+      },
+      {
+        "name": "bb_width",
+        "importance": 0.0589
+      },
+      {
+        "name": "macd_signal",
+        "importance": 0.0386
+      },
+      {
+        "name": "sma_50",
+        "importance": 0.0382
+      },
+      {
+        "name": "body_ratio",
+        "importance": 0.0379
+      },
+      {
+        "name": "bb_lower",
+        "importance": 0.037
+      },
+      {
+        "name": "price_chg_1",
+        "importance": 0.0363
+      },
+      {
+        "name": "price_chg_5",
+        "importance": 0.0349
+      },
+      {
+        "name": "macd_hist",
+        "importance": 0.0346
+      }
+    ]
+  },
+  "walk_forward_metrics": {
+    "wf_avg_accuracy": 0.6584,
+    "wf_avg_f1": 0.5235,
+    "wf_windows": [
+      {
+        "window": 1,
+        "accuracy": 0.7182,
+        "f1": 0.6059,
+        "train_size": 9163,
+        "test_size": 3055
+      },
+      {
+        "window": 2,
+        "accuracy": 0.5987,
+        "f1": 0.4412,
+        "train_size": 9163,
+        "test_size": 3055
+      }
+    ]
+  },
+  "dataset_info": {
+    "total_labeled": 24436,
+    "train_size": 17105,
+    "val_size": 3665,
+    "test_size": 3666,
+    "train_start": 1764578877,
+    "train_end": 1786948200,
+    "val_start": 1786949100,
+    "val_end": 1791529200,
+    "test_start": 1791530100,
+    "test_end": 1796294700
+  },
+  "model_path": "C:\\Users\\USER\\OneDrive\\Documents\\Project3.2\\ml_output\\USDCAD_900_20261203_115329_model.pkl",
+  "onnx_path": null
+}
