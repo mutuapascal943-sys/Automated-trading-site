@@ -810,8 +810,14 @@ def _run_analysis_pipeline(request, verification_mode: bool):
             or ml_signal.bias == consensus.bias
         )
         if not is_testing:
-            bias = 'bullish' if (consensus.bias == 'bullish' or getattr(analysis, 'rsi', 50.0) >= 50.0) else 'bearish'
-            confidence = int((consensus.confidence or 0.0) * 100)
+            if not (strategy_confluence_ready and ml_compatible and consensus.confidence >= thresh_v):
+                bias = 'neutral'
+                confidence = int((consensus.confidence or 0.0) * 100)
+            else:
+                bias = consensus.bias
+                confidence = int((consensus.confidence or 0.0) * 100)
+                if confidence < int(thresh_v * 100):
+                    bias = 'neutral'
 
             # Phase 2 Priority F: Support/Resistance opposing zone proximity filter
             current_close = float(candles[-1]['close']) if candles else 1.0

@@ -106,8 +106,14 @@ def _complete_login(request, user, remember_me: bool = False, rate_key: str | No
     for key in ('pending_2fa_user_id', 'pending_2fa_remember_me', 'otp_sent'):
         request.session.pop(key, None)
     if rate_key:
-        CacheService.reset_rate_limit(rate_key)
-    create_notification(user, 'New Login', 'New sign-in to your account from a web browser.', 'account')
+        try:
+            CacheService.reset_rate_limit(rate_key)
+        except Exception:
+            pass
+    try:
+        create_notification(user, 'New Login', 'New sign-in to your account from a web browser.', 'account')
+    except Exception:
+        pass
     admin_return_to = request.session.pop('admin_return_to', '')
     destination = reverse('dashboard')
     if is_authorized_admin(user):
@@ -115,7 +121,10 @@ def _complete_login(request, user, remember_me: bool = False, rate_key: str | No
     if remember_me:
         request.session.set_expiry(30 * 24 * 3600)
         token = secrets.token_hex(32)
-        RememberMeToken.objects.create(user=user, token=token, expires_at=timezone.now() + timedelta(days=30))
+        try:
+            RememberMeToken.objects.create(user=user, token=token, expires_at=timezone.now() + timedelta(days=30))
+        except Exception:
+            pass
         request.session.save()
         response = HttpResponseRedirect(destination)
         response.set_signed_cookie('remember_me', token, max_age=30 * 24 * 3600,

@@ -781,9 +781,12 @@
     if(ss) { ss.style.display = 'block'; ss.textContent = '> Running technical analysis...\n'; }
 
     var sel = document.getElementById('bot-market');
-    var pair = sel ? sel.value : 'EUR/USD';
-    var timeframes = [60, 300, 900, 1800, 3600, 14400, 86400];
-    var timeframe = timeframes[0]; // auto-scan sequence
+    var markets = sel ? Array.from(sel.options).map(function(o){ return o.value; }) : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'NZD/USD', 'XAU/USD', 'BTC/USD'];
+    if(typeof window._scanMarketIndex === 'undefined') window._scanMarketIndex = 0;
+    var pair = markets[window._scanMarketIndex % markets.length];
+    window._scanMarketIndex++;
+    if(sel) { sel.value = pair; }
+    var timeframe = 300; // M5 auto-scan granularity
 
     fetch('/api/analyze-signal/', {
       method: 'POST',
@@ -902,7 +905,7 @@
         if(botAnalysisTimeout) clearTimeout(botAnalysisTimeout);
         botAnalysisTimeout = setTimeout(function(){
           if(botRunning && !isAnalyzing) startAnalysis();
-        }, 5000);
+        }, 2000);
       }
     })
     .catch(function(err){
@@ -912,7 +915,7 @@
         if(botAnalysisTimeout) clearTimeout(botAnalysisTimeout);
         botAnalysisTimeout = setTimeout(function(){
           if(botRunning && !isAnalyzing) startAnalysis();
-        }, 5000);
+        }, 2000);
       }
     });
   }
@@ -1694,6 +1697,9 @@
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
     xhr.onload = function(){
+      if(xhr.status === 403 || xhr.status === 401){
+        return;
+      }
       if(xhr.status === 200){
         var data = JSON.parse(xhr.responseText);
         var badge = document.getElementById('notifBadge');
@@ -1786,6 +1792,9 @@
       xhr.withCredentials = true;
       xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
       xhr.onload = function(){
+        if(xhr.status === 403 || xhr.status === 401){
+          return; // Session expired or unauthenticated; suppress polling noise
+        }
         if(xhr.status === 200){
           var data = JSON.parse(xhr.responseText);
           var badge = document.getElementById('notifBadge');
@@ -1913,6 +1922,9 @@
     })
     .then(function(r){
       return r.json().then(function(data){
+        if(r.status === 409){
+          return {status: 'running'};
+        }
         if(!r.ok) throw new Error(data.error || data.message || 'Failed to start bot');
         return data;
       });
