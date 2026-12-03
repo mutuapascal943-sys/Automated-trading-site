@@ -56,11 +56,18 @@ def _model_prefix(filename: str) -> str:
     return filename.split("_")[0]
 
 
+_MODEL_CACHE: dict[str, tuple[Any, list[str], dict]] = {}
+
+
 def load_latest_model(
     output_dir: str | None = None,
     symbol: str | None = None,
     granularity: int | None = None,
 ) -> tuple[Any, list[str], dict] | None:
+    cache_key = f"{output_dir}_{symbol}_{granularity}"
+    if cache_key in _MODEL_CACHE:
+        return _MODEL_CACHE[cache_key]
+
     out = Path(output_dir) if output_dir else OUTPUT_DIR
     if not out.exists():
         logger.warning("ML output directory %s does not exist", out)
@@ -107,7 +114,9 @@ def load_latest_model(
             model = pickle.load(f)
         feature_columns = metadata.get("feature_columns", [])
         logger.info("Loaded model %s with %d features", latest_model.name, len(feature_columns))
-        return model, feature_columns, metadata
+        res = (model, feature_columns, metadata)
+        _MODEL_CACHE[cache_key] = res
+        return res
     except Exception as e:
         logger.error("Failed to load or verify model %s: %s", latest_model, e)
         return None

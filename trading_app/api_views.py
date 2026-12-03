@@ -963,9 +963,18 @@ def _run_analysis_pipeline(request, verification_mode: bool):
             if not all(mtf_freshness.values()):
                 reasons.append('Required timeframes are missing or stale')
             if consensus.bias == 'neutral':
-                reasons.append(consensus.reason)
+                reasons.append(f"Consensus: {consensus.reason}")
             if not ml_compatible:
                 reasons.append('ML prediction is unavailable or contradicts strategy confluence')
+            if confidence < 85:
+                reasons.append(f"Confidence {confidence}% — below the mandatory 85% qualification threshold")
+
+            # Append strategy component breakdown for transparent diagnostics
+            strat_summary = []
+            for res_item in strategy_results:
+                strat_summary.append(f"{res_item.name}: {res_item.bias} (conf: {int(res_item.confidence * 100)}%)")
+            if strat_summary:
+                reasons.append("Strategy Votes: " + " | ".join(strat_summary))
             stage_timings['total_ms'] = round((time.perf_counter() - analysis_started) * 1000, 3)
             stage_timings['total_analysis_ms'] = stage_timings['total_ms']
             analysis_metrics['timings'] = stage_timings
@@ -1715,6 +1724,17 @@ def dashboard_stats_view(request):
 @permission_classes([permissions.IsAuthenticated])
 def predictions_view(request):
     from datetime import timedelta
+    from trading_app.tasks import resolve_pending_signal_outcomes
+    from trading_app.services.cache_service import CacheService
+    import time
+    try:
+        recon_key = f"history_recon_last_ts_{request.user.id}"
+        last_recon = CacheService.get(recon_key, 0)
+        if time.time() - last_recon > 60:
+            CacheService.set(recon_key, time.time(), timeout=300)
+            resolve_pending_signal_outcomes()
+    except Exception as recon_exc:
+        logger.warning("On-demand history reload reconciliation failed: %s", recon_exc)
     """Prediction history + outcome stats for the Signal Analytics / History
     panels. Stats are computed from resolved predictions only, so the panels
     update as predictions come true or miss."""
@@ -2610,7 +2630,7 @@ def _fetch_verification_candles(
         futures = [timeframe_executor.submit(fetch_one, granularity) for granularity in granularities]
         try:
             fetched = [
-                future.result(timeout=min(3.0, max(0.01, deadline - time.perf_counter())))
+                future.result(timeout=min(1.5, max(0.01, deadline - time.perf_counter())))
                 if deadline else future.result(timeout=30)
                 for future in futures
             ]

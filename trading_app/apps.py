@@ -35,5 +35,13 @@ class TradingAppConfig(AppConfig):
             BackgroundScheduler.register(900, retrain_models_with_feedback, "retrain_models_with_feedback")
             BackgroundScheduler.start()
             logger.info("Background scheduler started (no Redis/Celery broker available)")
+
+            try:
+                import threading
+                from .tasks import resolve_pending_signal_outcomes
+                threading.Thread(target=resolve_pending_signal_outcomes, daemon=True).start()
+                logger.info("Startup pending signal resolution thread initiated.")
+            except Exception as startup_exc:
+                logger.warning("Could not start background startup signal resolution: %s", startup_exc)
         except Exception as e:
             logger.error("Failed to start background scheduler: %s", e)

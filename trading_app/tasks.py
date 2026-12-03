@@ -403,12 +403,26 @@ def resolve_pending_signal_outcomes():
                 continue
 
             for c_ts, candle in sorted(valid_candles, key=lambda x: x[0]):
-                hit_stop = candle.low <= signal.stop_loss <= candle.high
-                hit_target = candle.low <= signal.take_profit <= candle.high
+                if signal.signal_type == 'BUY':
+                    hit_target = float(candle.high) >= float(signal.take_profit)
+                    hit_stop = float(candle.low) <= float(signal.stop_loss)
+                elif signal.signal_type == 'SELL':
+                    hit_target = float(candle.low) <= float(signal.take_profit)
+                    hit_stop = float(candle.high) >= float(signal.stop_loss)
+                else:
+                    hit_stop = candle.low <= signal.stop_loss <= candle.high
+                    hit_target = candle.low <= signal.take_profit <= candle.high
+
                 if not hit_stop and not hit_target:
                     continue
-                signal.outcome = 'LOSS' if hit_stop else 'WIN'
-                signal.outcome_price = signal.stop_loss if hit_stop else signal.take_profit
+                if hit_stop and hit_target:
+                    # Ambiguous candle touching both TP and SL: conservative rule states Stop Loss wins
+                    signal.outcome = 'LOSS'
+                    signal.outcome_price = signal.stop_loss
+                else:
+                    signal.outcome = 'LOSS' if hit_stop else 'WIN'
+                    signal.outcome_price = signal.stop_loss if hit_stop else signal.take_profit
+
                 signal.outcome_resolved_at = candle.timestamp
                 signal.save(update_fields=['outcome', 'outcome_price', 'outcome_resolved_at'])
                 resolved_count += 1

@@ -781,11 +781,7 @@
     if(ss) { ss.style.display = 'block'; ss.textContent = '> Running technical analysis...\n'; }
 
     var sel = document.getElementById('bot-market');
-    var markets = sel ? Array.from(sel.options).map(function(o){ return o.value; }) : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'NZD/USD', 'XAU/USD', 'BTC/USD'];
-    if(typeof window._scanMarketIndex === 'undefined') window._scanMarketIndex = 0;
-    var pair = markets[window._scanMarketIndex % markets.length];
-    window._scanMarketIndex++;
-    if(sel) { sel.value = pair; }
+    var pair = sel ? sel.value : 'EUR/USD';
     var timeframe = 300; // M5 auto-scan granularity
 
     fetch('/api/analyze-signal/', {
@@ -795,6 +791,12 @@
     })
     .then(function(r){ return r.json() })
     .then(function(data){
+      var currentSel = document.getElementById('bot-market');
+      var activePair = currentSel ? currentSel.value : 'EUR/USD';
+      if(pair !== activePair){
+        isAnalyzing = false;
+        return; // Discard stale response from previous instrument selection
+      }
       ss.textContent += '> Analysis complete.\n';
       var bias = 'neutral';
       var conf = 0;
@@ -818,7 +820,8 @@
       if(data.decision === 'WAIT' || !data.signal || !['BUY', 'SELL'].includes(data.decision || data.signal.signal_type)){
         var botLatest = document.getElementById('bot-latest-signal');
         if(botLatest){
-          botLatest.innerHTML = '<div style="color:var(--text);font-weight:600;">WAIT — No confirmed signal yet.</div>';
+          var diagText = data.reason || data.message || 'No consensus / Confidence below 85% threshold';
+          botLatest.innerHTML = '<div style="color:var(--text);font-weight:600;font-size:13px;">WAIT — No confirmed signal yet.</div><div style="color:var(--text2);font-size:11px;margin-top:4px;">Diagnostic: ' + escapeHtml(diagText) + '</div>';
         }
         var tb = document.getElementById('trend-badge');
         if(tb){ tb.className = 'trend-badge neutral'; tb.textContent = 'NEUTRAL'; }
